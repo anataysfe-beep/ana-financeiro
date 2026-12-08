@@ -162,6 +162,7 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
   <div class="btns"><button class="main-btn" id="fSave">Salvar compra</button><button class="ghost" id="fCancel" hidden>Cancelar</button></div>
  </div>
  <p class="note">Na dúvida sobre a fatura, veja no app do banco em que mês a compra caiu. Toda compra entra direto no total do mês da fatura escolhida.</p></section>
+ <section><h2>Todo mês (assinaturas e recorrentes)</h2><p class="note" style="margin:-4px 0 10px">Mudou o valor ou cancelou? Ajuste aqui. Os meses anteriores ficam como estavam.</p><div id="recPanel"></div><div id="recList"></div></section>
  <section><h2>Lançadas no app</h2><div id="appList"></div></section>
 </div>
 <div class="wrap" id="ve" hidden>
@@ -224,7 +225,7 @@ if(!D.length){document.body.innerHTML='<div class="empty"><h1>Ana Financeiro</h1
 const fmt=v=>(v<0?'−':'')+'R$ '+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmt0=v=>(v<0?'−':'')+'R$ '+Math.round(Math.abs(v)).toLocaleString('pt-BR');
 const items=m=>D.map((d,i)=>{const s=+d[4]||0,t=d[2];if(m<s)return null;let p=null;
- if(t===0){if(m!==s)return null}else if(t!==R){const k=t[0]+m-s;if(k>t[1])return null;p=[k,t[1]]}
+ if(t===0){if(m!==s)return null}else if(t===R){if(d[7]!=null&&m>d[7])return null}else{const k=t[0]+m-s;if(k>t[1])return null;p=[k,t[1]]}
  return{i,card:d[0],cat:d[1],v:d[3],t:t===R?'rec':t===0?'av':'par',p,desc:d[5]||''}}).filter(Boolean);
 if(!Array.isArray(S.ent)){S.ent=[];Object.keys(S.freela||{}).forEach(k=>{const v=+S.freela[k];if(v>0)S.ent.push({m:+k,f:'Outro',t:'Freelas lançados antes (separe por trabalho)',v,ok:false,id:Date.now()+ +k})});save()}
 const META=()=>S.meta!=null?+S.meta:800;
@@ -382,8 +383,25 @@ function prev(){const v=num($('fVal').value),n=Math.round(num($('fN').value)),s=
  if(!v){$('fPrev').textContent='';return}
  $('fPrev').textContent=tipo==='par'?(n>=2?`${n}x de ${fmt(Math.round(v/n*100)/100)}, de ${mlab(s)} até ${mlab(s+n-1)}.`:'Informe 2 parcelas ou mais.'):tipo==='rec'?`${fmt(v)} todo mês a partir de ${mlab(s)}.`:`${fmt(v)} só na fatura de ${mlab(s)}.`}
 function clearForm(){edit=null;$('fTit').textContent='Nova compra';$('fSave').textContent='Salvar compra';$('fCancel').hidden=true;$('fDesc').value='';$('fVal').value='';$('fN').value=2;$('fMes').value=S.m;setTipo('av')}
-function list(){const L=D.map((d,i)=>[d,i]).filter(([d])=>d[6]).reverse();
- $('appList').innerHTML=L.length?L.map(([d,i])=>{const s=+d[4]||0,t=d[2];const f=t===R?`${fmt(d[3])} todo mês desde ${mlab(s)}`:t===0?`${fmt(d[3])} à vista, fatura de ${mlab(s)}`:`${t[1]}x de ${fmt(d[3])}, de ${mlab(s)} até ${mlab(s+t[1]-1)}`;
+let rp=null;
+function recList(){const A=D.map((d,i)=>[d,i]).filter(([d])=>d[2]===R);const on=A.filter(([d])=>d[7]==null||d[7]>=S.m),off=A.filter(([d])=>d[7]!=null&&d[7]<S.m);
+ const row=([d,i],act)=>`<div class="card ap" style="border-left:6px solid ${cc(d[0])}"><div class="nm"><strong><i class="dot" style="background:${catc(d[1])}"></i>${esc(d[1])}${d[5]?' · '+esc(d[5]):''} · ${fmt(d[3])}</strong><span>${esc(CARDS[d[0]]||d[0])} · desde ${mlab(+d[4]||0)}${d[7]!=null?' até '+mlab(d[7]):''}</span></div><div class="btns">${act?`<button class="ghost" data-rv="${i}">Mudar valor</button><button class="ghost warn" data-rc="${i}">Cancelar</button>`:`<button class="ghost" data-ru="${i}">Desfazer cancelamento</button>`}</div></div>`;
+ $('recList').innerHTML=(on.length?on.map(x=>row(x,1)).join(''):'<p class="note">Nenhuma recorrente ativa.</p>')+(off.length?'<p class="note">Encerradas:</p>'+off.map(x=>row(x,0)).join(''):'');
+ if(!rp){$('recPanel').innerHTML='';return}
+ const d=D[rp.i],st=+d[4]||0,opts=MES.map((n,j)=>j>st||(rp.k==='v'&&j===st)?`<option value="${j}" ${j===Math.min(Math.max(S.m+1,st+(rp.k==='c'?1:0)),10)?'selected':''}>${n}</option>`:'').join('');
+ $('recPanel').innerHTML=`<div class="card frm" style="border:2px solid var(--sky)"><strong>${rp.k==='v'?'Mudar valor':'Cancelar'}: ${esc(d[1])}</strong>${rp.k==='v'?`<label>Novo valor por mês (R$)<input id="rpVal" type="number" inputmode="decimal" min="0" step="0.01" value="${d[3]}"></label><label>A partir da fatura de<select id="rpMes">${opts}</select></label>`:`<label>Não cobra mais a partir da fatura de<select id="rpMes">${opts}</select></label>`}<p class="note" id="rpMsg" style="margin:0"></p><div class="btns"><button class="main-btn" id="rpOk">Confirmar</button><button class="ghost" id="rpNo">Voltar</button></div></div>`}
+$('vc').addEventListener('click',e=>{const t=e.target;
+ const v=t.closest('[data-rv]'),c=t.closest('[data-rc]'),u=t.closest('[data-ru]');
+ if(v||c){rp={i:+(v||c).dataset[v?'rv':'rc'],k:v?'v':'c'};recList();$('recPanel').scrollIntoView({block:'center'});return}
+ if(u){D[+u.dataset.ru][7]=null;S.d=D;save();render();recList();list();return}
+ if(t.id==='rpNo'){rp=null;recList();return}
+ if(t.id==='rpOk'){const d=D[rp.i],mm=+$('rpMes').value,st=+d[4]||0;
+  if(rp.k==='c'){d[7]=mm-1}
+  else{const nv=Math.round(num($('rpVal').value)*100)/100;if(nv<=0){$('rpMsg').textContent='Informe o valor.';return}
+   if(mm<=st)d[3]=nv;else{const nd=[d[0],d[1],R,nv,mm,d[5]||'',Date.now(),d[7]??null];d[7]=mm-1;D.push(nd)}}
+  S.d=D;save();rp=null;render();recList();list()}});
+function list(){recList();const L=D.map((d,i)=>[d,i]).filter(([d])=>d[6]).reverse();
+ $('appList').innerHTML=L.length?L.map(([d,i])=>{const s=+d[4]||0,t=d[2];const f=t===R?`${fmt(d[3])} todo mês desde ${mlab(s)}${d[7]!=null?' até '+mlab(d[7]):''}`:t===0?`${fmt(d[3])} à vista, fatura de ${mlab(s)}`:`${t[1]}x de ${fmt(d[3])}, de ${mlab(s)} até ${mlab(s+t[1]-1)}`;
   return `<div class="card ap" style="border-left:6px solid ${cc(d[0])}"><div class="nm"><strong>${esc(d[1])}${d[5]?' · '+esc(d[5]):''}</strong><span>${esc(CARDS[d[0]]||d[0])} · ${f}</span></div><div class="btns"><button class="ghost" data-ed="${i}">Editar</button><button class="ghost warn" data-del="${i}">${delAsk===i?'Confirmar':'Apagar'}</button></div></div>`}).join('')
   :'<p class="note">Nenhuma compra lançada ainda. As compras de dezembro vieram da planilha.</p>'}
 $('fTipo').onclick=e=>{const b=e.target.closest('button');if(b)setTipo(b.dataset.t)};
@@ -392,7 +410,7 @@ $('fSave').onclick=()=>{const v=num($('fVal').value),n=Math.round(num($('fN').va
  if(v<=0){$('fPrev').textContent='Informe o valor.';$('fVal').focus();return}
  if(tipo==='par'&&n<2){$('fPrev').textContent='Informe 2 parcelas ou mais.';$('fN').focus();return}
  const it=[$('fCard').value,$('fCat').value,tipo==='av'?0:tipo==='rec'?R:[1,n],tipo==='par'?Math.round(v/n*100)/100:Math.round(v*100)/100,s,$('fDesc').value.trim(),Date.now()];
- const was=edit!==null;if(was)D[edit]=it;else D.push(it);S.d=D;save();
+ const was=edit!==null;if(was&&tipo==='rec'&&D[edit][7]!=null)it[7]=D[edit][7];if(was)D[edit]=it;else D.push(it);S.d=D;save();
  $('toast').innerHTML=`<div class="toast">${was?'Compra atualizada':'Compra salva'}: ${esc(CARDS[it[0]])}, a partir da fatura de ${mlab(s)}.</div>`;
  setTimeout(()=>{$('toast').innerHTML=''},4000);
  clearForm();render();list();scrollTo(0,0)};
