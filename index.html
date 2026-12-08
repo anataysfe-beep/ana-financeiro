@@ -100,6 +100,8 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 .ap{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
 .ap .nm{flex:1 1 180px}.ap strong{display:block}.ap span{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
+.av{border-left:6px solid #ffb224!important}.av.red{border-left-color:#e5484d!important}.av.blue{border-left-color:#7fd3f7!important}
+.tabs .cnt{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;margin-left:5px;padding:0 5px;vertical-align:1px}
 .donut{position:relative;width:min(220px,60vw);margin:6px auto 10px}.donut svg{display:block;width:100%;height:auto}
 .dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.dc b{font-size:30px;font-weight:700}.dc span{font-size:13px;color:var(--mute)}
 .kleg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:13px;color:var(--mute)}
@@ -117,6 +119,7 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
  </div>
 </div></header>
 <main><div class="wrap" id="vm">
+ <section id="avS" hidden><h2>Avisos</h2><div class="ins" id="av"></div></section>
  <section><div class="done-msg" id="doneMsg"><span id="doneTxt">Mês fechado.</span><button id="goNext">Ver próximo mês</button></div></section>
  <section><h2>O que olhar neste mês</h2><div class="ins" id="ins"></div></section>
  <section><h2>Faturas do mês</h2><div class="paid-sum" id="paidSum"></div><div id="bills"></div><div id="est"></div></section>
@@ -264,14 +267,13 @@ function render(){
  const ends=M.it.filter(x=>x.p&&x.p[0]===x.p[1]);const freed=ends.reduce((s,x)=>s+x.v,0);
  const ins=[];
  const nxt=cardsOf(m).filter(c=>!S.paid[m+'-'+c]);const lt=nxt.filter(c=>late(m,c));
- if(lt.length)ins.push(`<b>${lt.map(c=>CARDS[c]).join(', ')}</b> já passou do vencimento. Pague logo para não gerar juros.`);
- else if(nxt.length){const d=DUE[nxt[0]],g=nxt.filter(c=>DUE[c]===d);const tv=M.it.filter(x=>g.includes(x.card)).reduce((s,x)=>s+x.v,0);ins.push(`Próximo vencimento: <b>dia ${d}</b>, ${g.map(c=>CARDS[c]).join(' e ')} (${fmt(tv)}).`)}
+ if(!lt.length&&nxt.length&&m!==TODAY){const d=DUE[nxt[0]],g=nxt.filter(c=>DUE[c]===d);const tv=M.it.filter(x=>g.includes(x.card)).reduce((s,x)=>s+x.v,0);ins.push(`Próximo vencimento: <b>dia ${d}</b>, ${g.map(c=>CARDS[c]).join(' e ')} (${fmt(tv)}).`)}
  ins.push(`Maior gasto do mês: <b>${esc(top[0][0])}</b>, ${fmt(top[0][1])} (${Math.round(top[0][1]/M.out*100)}% do que sai).`);
  if(m===0){const j=cat['Juros']||0;if(j)ins.push(`Juros de <b>${fmt(j)}</b> neste mês. Pagar as faturas em dia zera esse gasto.`)}
  if(ends.length)ins.push(`Acabam neste mês <b>${ends.length} parcelas</b> (${fmt0(freed)}). Esse dinheiro fica livre a partir de ${CUR[m+1]||'novembro'}.`);
  if(N)ins.push(`Em ${CUR[m+1]} as parcelas somam <b>${fmt0(N.par)}</b>, ${N.par<M.par?fmt0(M.par-N.par)+' a menos':'o mesmo'} que agora.`);
  ins.push(M.saldo<0?`Para fechar no zero, faltam <b>${fmt0(-M.saldo)}</b> de freela além do que já está previsto.`:`Sobra prevista de <b>${fmt0(M.saldo)}</b>: bom mês para guardar para o carro.`);
- {const pe=S.ent.filter(e=>!e.ok);if(pe.length)ins.push(`Você tem <b>${fmt0(pe.reduce((a,e)=>a+e.v,0))} a receber</b>: ${pe.slice(0,3).map(e=>esc(e.t||e.f)).join(', ')}${pe.length>3?' e mais '+(pe.length-3):''}.`)}
+ {const pe=S.ent.filter(e=>!e.ok&&e.m>=TODAY);if(pe.length)ins.push(`Você tem <b>${fmt0(pe.reduce((a,e)=>a+e.v,0))} a receber</b>: ${pe.slice(0,3).map(e=>esc(e.t||e.f)).join(', ')}${pe.length>3?' e mais '+(pe.length-3):''}.`)}
  $('ins').innerHTML=ins.map(t=>`<p>${t}</p>`).join('');
  // bills
  {const cs=cardsOf(m),tot=c=>M.it.filter(x=>x.card===c).reduce((s,x)=>s+x.v,0);const pg=cs.filter(c=>S.paid[m+'-'+c]).reduce((s,c)=>s+tot(c),0),all=cs.reduce((s,c)=>s+tot(c),0);$('paidSum').innerHTML=`<span>Pago: <b>${fmt(pg)}</b></span><span>Falta pagar: <b>${fmt(all-pg)}</b></span>`;}
@@ -359,8 +361,8 @@ async function readBackup(buf){const z=await unzip(buf),P=t=>new DOMParser().par
  const j=JSON.parse(txt);if(!Array.isArray(j.d))throw 0;return j}
 $('bkOut').onclick=async()=>{const b=backupBlob(),d=new Date(),nm=`ana-financeiro-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.xlsx`;
  const f=new File([b],nm,{type:b.type});
- try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Backup Ana Financeiro'});S.lastBk=Date.now();save();$('bkMsg').textContent='Backup pronto. Escolha "Salvar em Arquivos" ou mande para o seu e-mail.';return}}catch(e){if(e&&e.name==='AbortError')return}
- const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('bkMsg').textContent='Backup baixado: '+nm;S.lastBk=Date.now();save()};
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Backup Ana Financeiro'});S.lastBk=Date.now();save();render();$('bkMsg').textContent='Backup pronto. Escolha "Salvar em Arquivos" ou mande para o seu e-mail.';return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('bkMsg').textContent='Backup baixado: '+nm;S.lastBk=Date.now();save();render()};
 let pend=null;
 $('bkIn').onclick=()=>{if(pend){S=Object.assign({folga:100},pend);S.m=null;save();location.reload();return}$('bkFile').click()};
 $('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -432,6 +434,17 @@ $('ve').addEventListener('click',e=>{const ok=e.target.closest('[data-eok]'),ed=
   setFun(FUN.includes(x.f)?x.f:'Outro');$('eDesc').value=x.t||'';$('eVal').value=x.v;$('eMes').value=x.m;setSt(!!x.ok);eList();scrollTo(0,0)}});
 $('eMeta').onchange=e=>{const v=num(e.target.value);S.meta=v>0?v:800;save();render();eList()};
 eClear();
+// ---- avisos ----
+const dateOf=(i,d)=>new Date(2026+Math.floor((11+i)/12),(11+i)%12,d);
+function avisos(){const A=[],hoje=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
+ for(let i=0;i<=Math.min(TODAY,10);i++)cardsOf(i).forEach(c=>{if(late(i,c)){const v=items(i).filter(x=>x.card===c).reduce((a,x)=>a+x.v,0);A.push(['red',`<b>${esc(CARDS[c])}</b> de ${mlab(i)} venceu dia ${DUE[c]} (${fmt(v)}). Pague logo para não gerar juros e depois toque em Dar baixa.`])}});
+ for(let i=Math.max(TODAY,0);i<=Math.min(TODAY+1,10);i++)cardsOf(i).forEach(c=>{if(S.paid[i+'-'+c])return;const dd=Math.round((dateOf(i,DUE[c])-hoje)/864e5);if(dd>=0&&dd<=3){const v=items(i).filter(x=>x.card===c).reduce((a,x)=>a+x.v,0);A.push(['',`<b>${esc(CARDS[c])}</b> vence ${dd===0?'<b>hoje</b>':dd===1?'<b>amanhã</b>':'em <b>'+dd+' dias</b>'} (dia ${DUE[c]}): ${fmt(v)}.`])}});
+ if(TODAY>=0&&TODAY<=10){const M=month(TODAY);if(M.saldo<0)A.push(['red',`${MES[TODAY]} está <b>${fmt0(-M.saldo)} no vermelho</b>. Lance os freelas que vão entrar ou segure compras novas este mês.`])}
+ const old=S.ent.filter(e=>!e.ok&&e.m<TODAY);if(old.length)A.push(['',`Cobrar: ${old.map(e=>`<b>${esc(e.t||e.f)}</b> (${fmt0(e.v)}, ${mlab(e.m)})`).join(', ')}. Ainda está como a receber.`]);
+ if(!S.lastBk||Date.now()-S.lastBk>7*864e5)A.push(['blue',S.lastBk?`Seu último backup foi há ${Math.floor((Date.now()-S.lastBk)/864e5)} dias. Baixe um novo no fim desta tela.`:'Você ainda não baixou nenhum backup. O botão fica no fim desta tela.']);
+ $('avS').hidden=!A.length;$('av').innerHTML=A.map(([k,t])=>`<p class="av ${k}">${t}</p>`).join('');
+ const n=A.filter(a=>a[0]==='red').length;$('tM').innerHTML='Mês'+(n?`<span class="cnt">${n}</span>`:'')}
+const _render=render;render=function(){_render();avisos()};
 // ---- aba Carro ----
 let kSign=1,kDel=null;
 const kHave=()=>S.car?S.car.mov.reduce((a,x)=>a+x.v,0):0;
