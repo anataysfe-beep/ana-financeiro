@@ -100,6 +100,10 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 .ap{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
 .ap .nm{flex:1 1 180px}.ap strong{display:block}.ap span{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
+.donut{position:relative;width:min(220px,60vw);margin:6px auto 10px}.donut svg{display:block;width:100%;height:auto}
+.dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.dc b{font-size:30px;font-weight:700}.dc span{font-size:13px;color:var(--mute)}
+.kleg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:13px;color:var(--mute)}
+.kleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.kleg b{display:block;font-size:16px;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -170,8 +174,30 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
  <section><h2>A receber</h2><div id="ePend"></div></section>
  <section><h2 id="eMonTit">Entradas do mês</h2><div id="eList"></div></section>
  <section><h2>Meta de renda extra</h2><div class="card"><div class="inrow"><label for="eMeta">Meta por mês além da renda fixa (R$)</label><input id="eMeta" type="number" inputmode="decimal" min="0" step="50"></div></div></section>
+</div>
+<div class="wrap" id="vk" hidden>
+ <section id="kSetup" hidden><h2>Começar a guardar</h2><div class="card frm">
+  <label>Meta da entrada do carro (R$)<input id="kMetaIn" type="number" inputmode="decimal" min="0" step="100"></label>
+  <label>Quanto você já tem guardado (R$)<input id="kIniIn" type="number" inputmode="decimal" min="0" step="10"></label>
+  <div class="btns"><button class="main-btn" id="kStart">Salvar</button></div><p class="note" id="kSMsg" style="margin:0"></p>
+ </div></section>
+ <div id="kMain" hidden>
+ <section><h2>Entrada do carro</h2><div class="card">
+  <div class="donut"><svg id="kPie" viewBox="0 0 200 200" role="img" aria-label="Quanto já foi guardado da meta"></svg><div class="dc"><b id="kPct"></b><span>da meta</span></div></div>
+  <div class="kleg"><div><i style="background:var(--ok)"></i>Já tem<b id="kHave"></b></div><div><i style="background:var(--line);border:1px solid var(--mute)"></i>Falta<b id="kLeft"></b></div><div><i style="background:var(--sea)"></i>Meta<b id="kMeta"></b></div></div>
+  <p class="note" id="kEst"></p>
+ </div></section>
+ <section><h2>Movimentar</h2><div id="kToast"></div><div class="card frm">
+  <div class="seg" id="kTipo"><button type="button" data-k="1" aria-pressed="true">Guardei</button><button type="button" data-k="-1" aria-pressed="false">Tirei</button></div>
+  <label>Valor (R$)<input id="kVal" type="number" inputmode="decimal" min="0" step="10" placeholder="0,00"></label>
+  <label>Observação (opcional)<input id="kDesc" maxlength="60" placeholder="ex.: sobra de janeiro"></label>
+  <div class="btns"><button class="main-btn" id="kSave">Salvar</button></div><p class="note" id="kMsg" style="margin:0"></p>
+ </div></section>
+ <section><h2>Histórico</h2><div id="kList"></div></section>
+ <section><h2>Meta</h2><div class="card"><div class="inrow"><label for="kMetaEd">Meta da entrada (R$)</label><input id="kMetaEd" type="number" inputmode="decimal" min="0" step="100"></div></div></section>
+ </div>
 </div></main>
-<nav class="tabs" role="tablist"><button role="tab" id="tM" aria-selected="true">Mês</button><button role="tab" id="tC" aria-selected="false">Cartões</button><button role="tab" id="tE" aria-selected="false">Entradas</button></nav>
+<nav class="tabs" role="tablist"><button role="tab" id="tM" aria-selected="true">Mês</button><button role="tab" id="tC" aria-selected="false">Cartões</button><button role="tab" id="tE" aria-selected="false">Entradas</button><button role="tab" id="tK" aria-selected="false">Carro</button></nav>
 <script>
 {
 const MES=['Dezembro 2026','Janeiro 2027','Fevereiro 2027','Março 2027','Abril 2027','Maio 2027','Junho 2027','Julho 2027','Agosto 2027','Setembro 2027','Outubro 2027'];
@@ -312,6 +338,7 @@ function backupBlob(){
  sh.push(['Resumo',[['Mês','Entra','Sai','Saldo','Parcelas','Fixos','À vista','Folga'],...MES.map((n,i)=>{const M=month(i);const k=x=>Math.round(x*100)/100;return[n,k(M.inn),k(M.out),k(M.saldo),k(M.par),k(M.fix),k(M.dia),k(M.fol)]})]]);
  sh.push(['Compras',[['Cartão','Categoria','Descrição','Forma','Parcela atual','Total de parcelas','Valor (parcela)','Primeira fatura','Lançada no app'],...D.map(d=>[CARDS[d[0]]||d[0],d[1],d[5]||'',tip(d[2]),Array.isArray(d[2])?d[2][0]:'',Array.isArray(d[2])?d[2][1]:'',d[3],MES[+d[4]||0],d[6]?'sim':'não'])]]);
  sh.push(['Entradas',[['Mês','Função','Cliente ou trabalho','Valor','Situação'],...S.ent.map(e=>[MES[e.m]||e.m,e.f,e.t||'',e.v,e.ok?'Recebido':'A receber'])]]);
+ if(S.car)sh.push(['Carro',[['Data','Movimento','Valor','Observação'],['Meta','',S.car.meta,''],...S.car.mov.map(x=>[ddmm(x.t),x.v>=0?'Guardei':'Tirei',x.v,x.d||''])]]);
  sh.push(['Baixas',[['Mês','Cartão','Paga'],...Object.keys(S.paid).filter(k=>S.paid[k]).map(k=>{const[m,c]=k.split('-');return[MES[+m]||m,CARDS[c]||c,'sim']})]]);
  const js=JSON.stringify(S),ch=[];for(let i=0;i<js.length;i+=30000)ch.push([js.slice(i,i+30000)]);
  sh.push(['app',[['Não edite esta aba: é a cópia completa usada para restaurar o app.'],...ch]]);
@@ -373,9 +400,9 @@ $('appList').onclick=e=>{const ed=e.target.closest('[data-ed]'),dl=e.target.clos
   $('fCard').value=d[0];$('fCat').value=d[1];$('fDesc').value=d[5]||'';$('fMes').value=+d[4]||0;const t=d[2];
   setTipo(t===0?'av':t===R?'rec':'par');$('fVal').value=t!==0&&t!==R?Math.round(d[3]*t[1]*100)/100:d[3];if(Array.isArray(t))$('fN').value=t[1];prev();list();scrollTo(0,0)}};
 let VIEW='m';
-function tab(v){VIEW=v;[['m','vm','tM'],['c','vc','tC'],['e','ve','tE']].forEach(([k,w,t])=>{$(w).hidden=k!==v;$(t).setAttribute('aria-selected',k===v)});
- if(v==='c'){if(edit===null)$('fMes').value=S.m;list()}if(v==='e'){if(eEdit===null)$('eMes').value=S.m;eList()}scrollTo(0,0)}
-$('tM').onclick=()=>tab('m');$('tC').onclick=()=>tab('c');$('tE').onclick=()=>tab('e');$('goEnt').onclick=()=>tab('e');
+function tab(v){VIEW=v;[['m','vm','tM'],['c','vc','tC'],['e','ve','tE'],['k','vk','tK']].forEach(([k,w,t])=>{$(w).hidden=k!==v;$(t).setAttribute('aria-selected',k===v)});
+ if(v==='c'){if(edit===null)$('fMes').value=S.m;list()}if(v==='e'){if(eEdit===null)$('eMes').value=S.m;eList()}if(v==='k')kRender();scrollTo(0,0)}
+$('tM').onclick=()=>tab('m');$('tC').onclick=()=>tab('c');$('tE').onclick=()=>tab('e');$('tK').onclick=()=>tab('k');$('goEnt').onclick=()=>tab('e');
 // ---- aba Entradas ----
 const FUN=['Fotografia','Vídeo','Storymaker','Foto + vídeo','Outro'];
 let eFun='Fotografia',eOk=false,eEdit=null,eDel=null;
@@ -405,6 +432,29 @@ $('ve').addEventListener('click',e=>{const ok=e.target.closest('[data-eok]'),ed=
   setFun(FUN.includes(x.f)?x.f:'Outro');$('eDesc').value=x.t||'';$('eVal').value=x.v;$('eMes').value=x.m;setSt(!!x.ok);eList();scrollTo(0,0)}});
 $('eMeta').onchange=e=>{const v=num(e.target.value);S.meta=v>0?v:800;save();render();eList()};
 eClear();
+// ---- aba Carro ----
+let kSign=1,kDel=null;
+const kHave=()=>S.car?S.car.mov.reduce((a,x)=>a+x.v,0):0;
+const ddmm=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2)};
+function kRender(){$('kSetup').hidden=!!S.car;$('kMain').hidden=!S.car;if(!S.car)return;
+ const mt=+S.car.meta||0,h=kHave(),l=Math.max(mt-h,0),pc=mt?Math.min(h/mt,1):0;
+ const R0=80,C=2*Math.PI*R0;
+ $('kPie').innerHTML=`<circle cx="100" cy="100" r="${R0}" fill="none" stroke="var(--line)" stroke-width="34"/><circle cx="100" cy="100" r="${R0}" fill="none" stroke="var(--ok)" stroke-width="34" stroke-dasharray="${C*pc} ${C}" transform="rotate(-90 100 100)"><title>Já tem ${fmt0(h)} de ${fmt0(mt)}</title></circle>`;
+ $('kPct').textContent=Math.round(pc*100)+'%';$('kHave').textContent=fmt0(h);$('kLeft').textContent=fmt0(l);$('kMeta').textContent=fmt0(mt);$('kMetaEd').value=mt;
+ const proj=withMeta=>{let acc=h,at=null;const st=Math.max(S.m,TODAY<0?0:TODAY);for(let i=st;i<11&&at===null;i++){const M=month(i);const sb=M.saldo+(withMeta?Math.max(META()-extra(i),0):0);if(sb>0)acc+=sb;if(acc>=mt)at=i}return{at,acc}};
+ const say=({at,acc})=>at!==null?`chega lá em <b>${mlab(at)}</b>`:`até out/27 junta <b>${fmt0(acc)}</b>`;
+ $('kEst').innerHTML=l<=0?'<b>Meta batida!</b> Hora de pesquisar o carro.':`<b>Estimativa</b>, guardando toda a sobra prevista de cada mês:<br>• Só com o que já está lançado: ${say(proj(false))}.<br>• Batendo a meta de ${fmt0(META())} de freela todo mês: ${say(proj(true))}.`;
+ const L=[...S.car.mov].sort((a,b)=>b.t-a.t);
+ $('kList').innerHTML=L.length?L.map(x=>`<div class="card ap" style="border-left:6px solid ${x.v>=0?'var(--ok)':'var(--pink)'}"><div class="nm"><strong>${x.v>=0?'Guardei':'Tirei'} ${fmt(Math.abs(x.v))}</strong><span>${ddmm(x.t)}${x.d?' · '+esc(x.d):''}</span></div><div class="btns"><button class="ghost warn" data-kdel="${x.t}">${kDel===x.t?'Confirmar':'Apagar'}</button></div></div>`).join(''):'<p class="note">Nada ainda.</p>'}
+$('kStart').onclick=()=>{const mt=num($('kMetaIn').value),ini=num($('kIniIn').value);if(mt<=0){$('kSMsg').textContent='Informe a meta.';return}
+ S.car={meta:mt,mov:ini>0?[{t:Date.now(),v:ini,d:'Já guardado no início'}]:[]};save();kRender()};
+$('kTipo').onclick=e=>{const b=e.target.closest('button');if(!b)return;kSign=+b.dataset.k;$('kTipo').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('kSave').onclick=()=>{const v=num($('kVal').value);if(v<=0){$('kMsg').textContent='Informe o valor.';return}
+ if(kSign<0&&v>kHave()){$('kMsg').textContent='Valor maior do que o guardado.';return}
+ S.car.mov.push({t:Date.now(),v:kSign*Math.round(v*100)/100,d:$('kDesc').value.trim()});save();$('kVal').value='';$('kDesc').value='';$('kMsg').textContent='';
+ $('kToast').innerHTML=`<div class="toast">${kSign>0?'Guardado':'Retirada registrada'}: ${fmt(v)}.</div>`;setTimeout(()=>{$('kToast').innerHTML=''},4000);kRender()};
+$('kList').onclick=e=>{const b=e.target.closest('[data-kdel]');if(!b)return;const t=+b.dataset.kdel;if(kDel===t){S.car.mov=S.car.mov.filter(x=>x.t!==t);kDel=null;save()}else kDel=t;kRender()};
+$('kMetaEd').onchange=e=>{const v=num(e.target.value);if(v>0){S.car.meta=v;save();kRender()}};
 clearForm();
 render();
 }
