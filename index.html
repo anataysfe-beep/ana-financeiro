@@ -123,7 +123,7 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
  </div></section>
  <section><h2>Próximos meses</h2><div class="card">
   <div class="fig"><svg id="chart" role="img" aria-label="Previsto de saídas por mês comparado com a renda"></svg></div>
-  <div class="leg"><span><i style="background:var(--par)"></i>Parcelas</span><span><i style="background:var(--fix)"></i>Fixos e assinaturas</span><span><i style="background:var(--var)"></i>Dia a dia</span><span><i style="background:var(--fol)"></i>Folga emergências</span><span>— Renda fixa · - - Fixa + meta R$ 600</span></div>
+  <div class="leg"><span><i style="background:var(--par)"></i>Parcelas</span><span><i style="background:var(--fix)"></i>Fixos e assinaturas</span><span><i style="background:var(--var)"></i>À vista</span><span><i style="background:var(--fol)"></i>Folga emergências</span><span>— Renda fixa · - - Fixa + meta R$ 600</span></div>
   <p class="note" id="carTxt"></p>
  </div></section>
  <section><h2>Para onde vai o dinheiro</h2><div class="card cats" id="cats"></div></section>
@@ -132,7 +132,7 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
   <div class="inrow"><label for="folga">Separar todo mês para imprevistos, como exames (R$)</label><input id="folga" type="number" inputmode="decimal" min="0" step="10"></div>
   <p class="note">Proposta inicial de R$ 100. Entra no previsto dos meses seguintes.</p>
  </div></section>
- <p class="note">Pagamentos e valores digitados ficam salvos só neste aparelho. Meses seguintes são estimativa: parcelas e assinaturas são certas; "dia a dia" repete o que foi gasto à vista em dezembro, sem juros.</p>
+ <p class="note">Pagamentos e valores digitados ficam salvos só neste aparelho. Meses seguintes mostram só o que já está lançado: parcelas, assinaturas e compras à vista que você adicionar. A folga para emergências fica reservada à parte.</p>
 </div>
 <div class="wrap" id="vc" hidden>
  <section><h2 id="fTit">Nova compra</h2><div id="toast"></div><div class="card frm">
@@ -146,7 +146,7 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
   <p class="note" id="fPrev" style="margin:0"></p>
   <div class="btns"><button class="main-btn" id="fSave">Salvar compra</button><button class="ghost" id="fCancel" hidden>Cancelar</button></div>
  </div>
- <p class="note">Na dúvida sobre a fatura, veja no app do banco em que mês a compra caiu. Compras à vista nos meses seguintes entram dentro do "dia a dia" previsto; se passarem dele, o previsto sobe.</p></section>
+ <p class="note">Na dúvida sobre a fatura, veja no app do banco em que mês a compra caiu. Toda compra entra direto no total do mês da fatura escolhida.</p></section>
  <section><h2>Lançadas no app</h2><div id="appList"></div></section>
 </div></main>
 <nav class="tabs" role="tablist"><button role="tab" id="tM" aria-selected="true">Mês</button><button role="tab" id="tC" aria-selected="false">Cartões</button></nav>
@@ -178,7 +178,7 @@ const extra=m=>S.freela[m]!=null?+S.freela[m]:600;
 function month(m){
  const it=items(m);const sum=f=>it.filter(f).reduce((s,x)=>s+x.v,0);
  const par=sum(x=>x.t==='par'),fix=sum(x=>x.t==='rec'),av=sum(x=>x.t==='av');
- const dia=m===0?av:Math.max(DIA,av),fol=m===0?0:+S.folga||0;
+ const dia=av,fol=m===0?0:+S.folga||0;
  const out=par+fix+dia+fol,inn=FIXA+extra(m)+(m===0?EMCONTA:0);
  return{it,par,fix,dia,fol,out,inn,saldo:inn-out};
 }
@@ -220,14 +220,14 @@ function render(){
  $('bills').innerHTML=cardsOf(m).map(c=>{const li=M.it.filter(x=>x.card===c);const tot=li.reduce((s,x)=>s+x.v,0);const k=m+'-'+c,pd=!!S.paid[k];
   return `<div class="card"><div class="bill ${pd?'paid':''}"><div class="nm"><strong>${CARDS[c]}</strong><span>${late(m,c)?'<em class="late">venceu dia '+DUE[c]+'</em>':'vence dia '+DUE[c]} · ${li.length} lançamentos${m>0?' previstos':''}</span></div><div class="val">${fmt(tot)}</div><button class="pay ${pd?'done':''}" data-k="${k}">${pd?'Paga ✓':'Dar baixa'}</button></div>
   <details><summary>Ver lançamentos</summary><table>${li.map(x=>`<tr><td>${esc(x.cat)}${x.desc?' · '+esc(x.desc):''}<span class="tag">${x.t==='rec'?'recorrente':x.p?x.p[0]+'/'+x.p[1]:'à vista'}</span></td><td>${fmt(x.v)}</td></tr>`).join('')}</table></details></div>`}).join('');
- $('est').innerHTML=m===0?'':`<div class="card"><div class="bill"><div class="nm"><strong>Dia a dia</strong><span>estimativa: mercado, lanches, Uber, gasolina</span></div><div class="val">${fmt(M.dia)}</div></div></div><div class="card"><div class="bill"><div class="nm"><strong>Folga para emergências</strong><span>reservado, não é gasto certo</span></div><div class="val">${fmt(M.fol)}</div></div></div>`;
+ $('est').innerHTML=m===0?'':`<div class="card"><div class="bill"><div class="nm"><strong>Folga para emergências</strong><span>reservado, não é gasto certo</span></div><div class="val">${fmt(M.fol)}</div></div></div>`;
  // freela
  const e=extra(m);$('freela').value=e;$('folga').value=S.folga;
  const sc=1500;$('mFill').style.width=Math.min(e/sc,1)*100+'%';$('mMeta').style.left=(600/sc*100)+'%';$('mDob').style.left=(1200/sc*100)+'%';
  $('mTxt').textContent=(m===0&&CF.nota0?CF.nota0+' ':'')+(e>=1200?'Meta dobrada batida.':e>=600?`Meta de R$ 600 batida. Faltam ${fmt0(1200-e)} para dobrar.`:`Faltam ${fmt0(600-e)} para a meta de R$ 600.`);
  // cats
  const ct=top.slice(0,6),cm=ct[0][1];
- $('cats').innerHTML=ct.map(([k,v])=>`<div><span>${esc(k)}</span><span>${fmt0(v)}</span><span class="b"><i style="width:${v/cm*100}%"></i></span></div>`).join('')+(m>0?'<p class="note">Só gastos certos (parcelas e assinaturas); o dia a dia estimado fica fora.</p>':'');
+ $('cats').innerHTML=ct.map(([k,v])=>`<div><span>${esc(k)}</span><span>${fmt0(v)}</span><span class="b"><i style="width:${v/cm*100}%"></i></span></div>`).join('')+(m>0?'<p class="note">Parcelas, assinaturas e compras já lançadas para este mês.</p>':'');
  // future
  const fut=M.it.filter(x=>x.p&&x.p[0]<x.p[1]).sort((a,b)=>(b.p[1]-b.p[0])-(a.p[1]-a.p[0]));
  $('fut').innerHTML=fut.length?fut.map(x=>{const r=x.p[1]-x.p[0];return `<tr><td>${esc(x.cat)}<span class="tag">${CARDS[x.card]} · até ${CUR[m+r]||'depois'}/${m+r>=1?'27':'26'}</span></td><td>${fmt(x.v)} × ${r}</td></tr>`}).join(''):'<tr><td>Nenhuma parcela continua depois deste mês.</td><td></td></tr>';
