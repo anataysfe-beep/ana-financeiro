@@ -81,6 +81,24 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-of
 .cats div:first-child .b i{background:var(--pink)}
 .cats span:nth-child(2){text-align:right;white-space:nowrap}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:6px 12px max(6px,env(safe-area-inset-bottom));z-index:5}
+.tabs button{flex:1;max-width:200px;min-height:48px;border:0;border-radius:12px;background:transparent;color:var(--mute);font:600 15px "Hanken Grotesk",sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--sea);color:#fff}
+.frm{display:grid;gap:12px}
+.frm label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.frm input,.frm select{font:16px "Hanken Grotesk",sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px "Hanken Grotesk",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.main-btn{flex:1;min-height:48px;border:0;border-radius:12px;background:var(--sea);color:#fff;font:700 16px "Hanken Grotesk",sans-serif;cursor:pointer}
+:root .main-btn{background:light-dark(#2a1150,#cdb4ff);color:light-dark(#fff,#2a1150)}
+.ghost{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px "Hanken Grotesk",sans-serif;cursor:pointer}
+.ghost.warn{border-color:var(--pink);color:var(--pink)}
+.toast{background:var(--ok);color:#fff;border-radius:12px;padding:12px 14px;font-size:15px;margin-bottom:10px}
+.ap{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.ap .nm{flex:1 1 180px}.ap strong{display:block}.ap span{font-size:13px;color:var(--mute)}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -93,7 +111,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-of
   <div class="rrow"><span>Sai</span><div class="bar" id="barOut"></div><span id="vOut"></span></div>
  </div>
 </div></header>
-<main><div class="wrap">
+<main><div class="wrap" id="vm">
  <section><div class="done-msg" id="doneMsg"><span id="doneTxt">Mês fechado.</span><button id="goNext">Ver próximo mês</button></div></section>
  <section><h2>O que olhar neste mês</h2><div class="ins" id="ins"></div></section>
  <section><h2>Faturas do mês</h2><div class="paid-sum" id="paidSum"></div><div id="bills"></div><div id="est"></div></section>
@@ -115,7 +133,23 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-of
   <p class="note">Proposta inicial de R$ 100. Entra no previsto dos meses seguintes.</p>
  </div></section>
  <p class="note">Pagamentos e valores digitados ficam salvos só neste aparelho. Meses seguintes são estimativa: parcelas e assinaturas são certas; "dia a dia" repete o que foi gasto à vista em dezembro, sem juros.</p>
+</div>
+<div class="wrap" id="vc" hidden>
+ <section><h2 id="fTit">Nova compra</h2><div id="toast"></div><div class="card frm">
+  <label>Cartão<select id="fCard"></select></label>
+  <label>Categoria<select id="fCat"></select></label>
+  <label>O que foi (opcional)<input id="fDesc" maxlength="60" placeholder="ex.: tênis, cartão de memória"></label>
+  <div><span class="note" style="margin:0 0 4px;display:block">Forma de pagamento</span><div class="seg" id="fTipo"><button type="button" data-t="av" aria-pressed="true">À vista</button><button type="button" data-t="par" aria-pressed="false">Parcelado</button><button type="button" data-t="rec" aria-pressed="false">Todo mês</button></div></div>
+  <label><span id="fValLab">Valor (R$)</span><input id="fVal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"></label>
+  <label id="fNRow" hidden>Número de parcelas<input id="fN" type="number" inputmode="numeric" min="2" max="48" step="1" value="2"></label>
+  <label>Entra na fatura de<select id="fMes"></select></label>
+  <p class="note" id="fPrev" style="margin:0"></p>
+  <div class="btns"><button class="main-btn" id="fSave">Salvar compra</button><button class="ghost" id="fCancel" hidden>Cancelar</button></div>
+ </div>
+ <p class="note">Na dúvida sobre a fatura, veja no app do banco em que mês a compra caiu. Compras à vista nos meses seguintes entram dentro do "dia a dia" previsto; se passarem dele, o previsto sobe.</p></section>
+ <section><h2>Lançadas no app</h2><div id="appList"></div></section>
 </div></main>
+<nav class="tabs" role="tablist"><button role="tab" id="tM" aria-selected="true">Mês</button><button role="tab" id="tC" aria-selected="false">Cartões</button></nav>
 <script>
 {
 const MES=['Dezembro 2026','Janeiro 2027','Fevereiro 2027','Março 2027','Abril 2027','Maio 2027','Junho 2027','Julho 2027','Agosto 2027','Setembro 2027','Outubro 2027'];
@@ -137,12 +171,14 @@ const imp=t=>{try{const b=t.trim().replace(/^.*#importar=/,'').replace(/-/g,'+')
 if(!D.length){document.body.innerHTML='<div class="empty"><h1>Ana Financeiro</h1><p>Ainda não há dados neste aparelho.</p><p>Cole aqui o código de importação que a Claude mandou no projeto. Os dados ficam guardados só neste celular.</p><textarea id="code" rows="6" style="width:100%;font:16px monospace;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)"></textarea><p><button id="go" class="pay" style="width:100%">Importar dados</button></p><p id="msg" class="note"></p></div>';document.getElementById('go').onclick=()=>{if(imp(document.getElementById('code').value))location.reload();else document.getElementById('msg').textContent='Código inválido. Copie o código inteiro e tente de novo.'};throw 0}
 const fmt=v=>(v<0?'−':'')+'R$ '+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmt0=v=>(v<0?'−':'')+'R$ '+Math.round(Math.abs(v)).toLocaleString('pt-BR');
-const items=m=>D.filter(d=>d[2]===R||(Array.isArray(d[2])&&d[2][0]+m<=d[2][1])||(d[2]===0&&m===0)).map(d=>({card:d[0],cat:d[1],v:d[3],t:d[2]===R?'rec':d[2]===0?'av':'par',p:Array.isArray(d[2])?[d[2][0]+m,d[2][1]]:null}));
+const items=m=>D.map((d,i)=>{const s=+d[4]||0,t=d[2];if(m<s)return null;let p=null;
+ if(t===0){if(m!==s)return null}else if(t!==R){const k=t[0]+m-s;if(k>t[1])return null;p=[k,t[1]]}
+ return{i,card:d[0],cat:d[1],v:d[3],t:t===R?'rec':t===0?'av':'par',p,desc:d[5]||''}}).filter(Boolean);
 const extra=m=>S.freela[m]!=null?+S.freela[m]:600;
 function month(m){
  const it=items(m);const sum=f=>it.filter(f).reduce((s,x)=>s+x.v,0);
  const par=sum(x=>x.t==='par'),fix=sum(x=>x.t==='rec'),av=sum(x=>x.t==='av');
- const dia=m===0?av:DIA,fol=m===0?0:+S.folga||0;
+ const dia=m===0?av:Math.max(DIA,av),fol=m===0?0:+S.folga||0;
  const out=par+fix+dia+fol,inn=FIXA+extra(m)+(m===0?EMCONTA:0);
  return{it,par,fix,dia,fol,out,inn,saldo:inn-out};
 }
@@ -183,7 +219,7 @@ function render(){
  {const cs=cardsOf(m),tot=c=>M.it.filter(x=>x.card===c).reduce((s,x)=>s+x.v,0);const pg=cs.filter(c=>S.paid[m+'-'+c]).reduce((s,c)=>s+tot(c),0),all=cs.reduce((s,c)=>s+tot(c),0);$('paidSum').innerHTML=`<span>Pago: <b>${fmt(pg)}</b></span><span>Falta pagar: <b>${fmt(all-pg)}</b></span>`;}
  $('bills').innerHTML=cardsOf(m).map(c=>{const li=M.it.filter(x=>x.card===c);const tot=li.reduce((s,x)=>s+x.v,0);const k=m+'-'+c,pd=!!S.paid[k];
   return `<div class="card"><div class="bill ${pd?'paid':''}"><div class="nm"><strong>${CARDS[c]}</strong><span>${late(m,c)?'<em class="late">venceu dia '+DUE[c]+'</em>':'vence dia '+DUE[c]} · ${li.length} lançamentos${m>0?' previstos':''}</span></div><div class="val">${fmt(tot)}</div><button class="pay ${pd?'done':''}" data-k="${k}">${pd?'Paga ✓':'Dar baixa'}</button></div>
-  <details><summary>Ver lançamentos</summary><table>${li.map(x=>`<tr><td>${esc(x.cat)}<span class="tag">${x.t==='rec'?'recorrente':x.p?x.p[0]+'/'+x.p[1]:'à vista'}</span></td><td>${fmt(x.v)}</td></tr>`).join('')}</table></details></div>`}).join('');
+  <details><summary>Ver lançamentos</summary><table>${li.map(x=>`<tr><td>${esc(x.cat)}${x.desc?' · '+esc(x.desc):''}<span class="tag">${x.t==='rec'?'recorrente':x.p?x.p[0]+'/'+x.p[1]:'à vista'}</span></td><td>${fmt(x.v)}</td></tr>`).join('')}</table></details></div>`}).join('');
  $('est').innerHTML=m===0?'':`<div class="card"><div class="bill"><div class="nm"><strong>Dia a dia</strong><span>estimativa: mercado, lanches, Uber, gasolina</span></div><div class="val">${fmt(M.dia)}</div></div></div><div class="card"><div class="bill"><div class="nm"><strong>Folga para emergências</strong><span>reservado, não é gasto certo</span></div><div class="val">${fmt(M.fol)}</div></div></div>`;
  // freela
  const e=extra(m);$('freela').value=e;$('folga').value=S.folga;
@@ -218,6 +254,42 @@ $('next').onclick=()=>{if(S.m<10){S.m++;save();render()}};
 $('goNext').onclick=()=>{if(S.m<10){S.m++;save();render();scrollTo(0,0)}};
 $('freela').onchange=e=>{const v=parseFloat(e.target.value);S.freela[S.m]=isNaN(v)?0:v;save();render()};
 $('folga').onchange=e=>{const v=parseFloat(e.target.value);S.folga=isNaN(v)?0:v;save();render()};
+// ---- aba Cartões ----
+const CATS=['Mat. de trabalho','Supermercado','Lanches','iFood','Uber','Gasolina','Farmácia','Exame / saúde','Roupa','Eletrônicos','Lazer','Academia','Curso','Assinatura','Casa','Outros'];
+let tipo='av',edit=null,delAsk=null;
+$('fCard').innerHTML=Object.keys(CARDS).sort((a,b)=>DUE[a]-DUE[b]).map(c=>`<option value="${c}">${esc(CARDS[c])}</option>`).join('');
+$('fCat').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
+$('fMes').innerHTML=MES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+const num=v=>{v=parseFloat(String(v).replace(',','.'));return isNaN(v)?0:v};
+const mlab=i=>CUR[i]?CUR[i]+'/'+(i>=1?'27':'26'):'depois de out/27';
+function setTipo(t){tipo=t;$('fTipo').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('fNRow').hidden=t!=='par';$('fValLab').textContent=t==='par'?'Valor total da compra (R$)':t==='rec'?'Valor por mês (R$)':'Valor (R$)';prev()}
+function prev(){const v=num($('fVal').value),n=Math.round(num($('fN').value)),s=+$('fMes').value;
+ if(!v){$('fPrev').textContent='';return}
+ $('fPrev').textContent=tipo==='par'?(n>=2?`${n}x de ${fmt(Math.round(v/n*100)/100)}, de ${mlab(s)} até ${mlab(s+n-1)}.`:'Informe 2 parcelas ou mais.'):tipo==='rec'?`${fmt(v)} todo mês a partir de ${mlab(s)}.`:`${fmt(v)} só na fatura de ${mlab(s)}.`}
+function clearForm(){edit=null;$('fTit').textContent='Nova compra';$('fSave').textContent='Salvar compra';$('fCancel').hidden=true;$('fDesc').value='';$('fVal').value='';$('fN').value=2;$('fMes').value=S.m;setTipo('av')}
+function list(){const L=D.map((d,i)=>[d,i]).filter(([d])=>d[6]).reverse();
+ $('appList').innerHTML=L.length?L.map(([d,i])=>{const s=+d[4]||0,t=d[2];const f=t===R?`${fmt(d[3])} todo mês desde ${mlab(s)}`:t===0?`${fmt(d[3])} à vista, fatura de ${mlab(s)}`:`${t[1]}x de ${fmt(d[3])}, de ${mlab(s)} até ${mlab(s+t[1]-1)}`;
+  return `<div class="card ap"><div class="nm"><strong>${esc(d[1])}${d[5]?' · '+esc(d[5]):''}</strong><span>${esc(CARDS[d[0]]||d[0])} · ${f}</span></div><div class="btns"><button class="ghost" data-ed="${i}">Editar</button><button class="ghost warn" data-del="${i}">${delAsk===i?'Confirmar':'Apagar'}</button></div></div>`}).join('')
+  :'<p class="note">Nenhuma compra lançada ainda. As compras de dezembro vieram da planilha.</p>'}
+$('fTipo').onclick=e=>{const b=e.target.closest('button');if(b)setTipo(b.dataset.t)};
+['fVal','fN','fMes'].forEach(id=>$(id).oninput=prev);
+$('fSave').onclick=()=>{const v=num($('fVal').value),n=Math.round(num($('fN').value)),s=+$('fMes').value;
+ if(v<=0){$('fPrev').textContent='Informe o valor.';$('fVal').focus();return}
+ if(tipo==='par'&&n<2){$('fPrev').textContent='Informe 2 parcelas ou mais.';$('fN').focus();return}
+ const it=[$('fCard').value,$('fCat').value,tipo==='av'?0:tipo==='rec'?R:[1,n],tipo==='par'?Math.round(v/n*100)/100:Math.round(v*100)/100,s,$('fDesc').value.trim(),Date.now()];
+ const was=edit!==null;if(was)D[edit]=it;else D.push(it);S.d=D;save();
+ $('toast').innerHTML=`<div class="toast">${was?'Compra atualizada':'Compra salva'}: ${esc(CARDS[it[0]])}, a partir da fatura de ${mlab(s)}.</div>`;
+ setTimeout(()=>{$('toast').innerHTML=''},4000);
+ clearForm();render();list();scrollTo(0,0)};
+$('fCancel').onclick=()=>{clearForm();list()};
+$('appList').onclick=e=>{const ed=e.target.closest('[data-ed]'),dl=e.target.closest('[data-del]');
+ if(dl){const i=+dl.dataset.del;if(delAsk===i){D.splice(i,1);S.d=D;save();delAsk=null;if(edit!==null)clearForm();render()}else delAsk=i;list()}
+ if(ed){const i=+ed.dataset.ed,d=D[i];edit=i;delAsk=null;$('fTit').textContent='Editar compra';$('fSave').textContent='Salvar alteração';$('fCancel').hidden=false;
+  $('fCard').value=d[0];$('fCat').value=d[1];$('fDesc').value=d[5]||'';$('fMes').value=+d[4]||0;const t=d[2];
+  setTipo(t===0?'av':t===R?'rec':'par');$('fVal').value=t!==0&&t!==R?Math.round(d[3]*t[1]*100)/100:d[3];if(Array.isArray(t))$('fN').value=t[1];prev();list();scrollTo(0,0)}};
+function tab(c){$('vm').hidden=c;$('vc').hidden=!c;$('tM').setAttribute('aria-selected',!c);$('tC').setAttribute('aria-selected',c);if(c){if(edit===null)$('fMes').value=S.m;list()}scrollTo(0,0)}
+$('tM').onclick=()=>tab(false);$('tC').onclick=()=>tab(true);
+clearForm();
 render();
 }
 </script>
