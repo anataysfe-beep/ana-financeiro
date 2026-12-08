@@ -215,6 +215,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 // importação única: o link traz os dados no # (não vai para o servidor)
 if(location.hash.startsWith('#importar=')){try{const b=location.hash.slice(10).replace(/-/g,'+').replace(/_/g,'/');const j=JSON.parse(decodeURIComponent(escape(atob(b))));if(Array.isArray(j.d)){S=Object.assign({folga:100,m:null},j);S.m=null;save()}}catch(e){}history.replaceState(null,'',location.pathname)}
 D=S.d||[];
+{const RN={'Mat. de trabalho':'Material de trabalho','Roupa':'Roupa / calçado / acessórios','Google':'Assinatura do Google','Outros':'Extras'};let ch=0;D.forEach(d=>{if(RN[d[1]]){d[1]=RN[d[1]];ch=1}});if(ch){S.d=D;try{localStorage.setItem('anafin.v2',JSON.stringify(S))}catch(e){}}}
 const CF=S.cfg||{},CARDS=CF.cards||{},DUE=CF.due||{},FIXA=+CF.fixa||0,DIA=+CF.dia||0,EMCONTA=+CF.emconta||0;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#importar='))location.reload()});
@@ -244,7 +245,7 @@ if(S.m==null){S.m=0;while(S.m<10&&allPaid(S.m))S.m++}
 const $=id=>document.getElementById(id);
 const BANK=[[/nubank|^nu$/i,'#8a05be'],[/inter/i,'#ff7a00'],[/neon/i,'#7fd3f7'],[/mercado/i,'#f5c400'],[/c6/i,'#555'],[/ita[uú]/i,'#ec7000'],[/bradesco/i,'#cc092f'],[/santander/i,'#ec0000'],[/caixa/i,'#0070af'],[/brasil|^bb$/i,'#f8d117'],[/picpay/i,'#21c25e']];
 const cc=c=>{const n=CARDS[c]||c;const f=BANK.find(([re])=>re.test(n));return f?f[1]:'#9b87c4'};
-const CATC={'Mat. de trabalho':'#7c66dc','Supermercado':'#30a46c','Lanches':'#f76b15','iFood':'#e93d82','Uber':'#3e63dd','Gasolina':'#ad7f58','Farmácia':'#12a594','Exame / saúde':'#0d74ce','Roupa':'#d6409f','Eletrônicos':'#6e56cf','Lazer':'#ffb224','Academia':'#84cc16','Curso':'#8e4ec6','Assinatura':'#5b5bd6','Streaming':'#5b5bd6','Google':'#5b5bd6','Adobe':'#5b5bd6','Internet':'#0090ff','Natação':'#00a2c7','Casa':'#a18072','Juros':'#8d4b2c','Empréstimo':'#978365','Cílios':'#f0a0c8','Emergência':'#e17055','Outros':'#8b8d98'};
+const CATC={'Material de trabalho':'#7c66dc','Supermercado':'#30a46c','Lanches':'#f76b15','iFood':'#e93d82','Uber':'#3e63dd','Gasolina':'#ad7f58','Farmácia':'#12a594','Exame / saúde':'#0d74ce','Roupa / calçado / acessórios':'#d6409f','Eletrônicos':'#6e56cf','Lazer':'#ffb224','Academia':'#84cc16','Curso':'#8e4ec6','Streaming':'#5b5bd6','Assinatura do Google':'#4285f4','Adobe':'#fa0f00','Claude':'#d97757','Internet':'#0090ff','Natação':'#00a2c7','Itens de casa':'#a18072','Contas de casa':'#8d6e63','Juros':'#8d4b2c','Empréstimo':'#978365','Óculos':'#f0a0c8','Emergência':'#e17055','Recarga':'#29b6f6','Mecânica':'#607d8b','Negociação':'#b08968','Extras':'#8b8d98','SEST SENAT':'#2e7d32','Viagem':'#00bfa5'};
 const PAL=['#3e63dd','#30a46c','#f76b15','#d6409f','#12a594','#ffb224','#8e4ec6','#0090ff','#a18072'];
 const catc=k=>CATC[k]||PAL[[...k].reduce((h,ch)=>h+ch.charCodeAt(0),0)%PAL.length];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -369,7 +370,7 @@ $('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
  try{pend=await readBackup(await f.arrayBuffer());$('bkMsg').textContent=`Backup lido: ${pend.d.length} compras. Isso troca TODOS os dados do app pelos do backup. Toque em "Confirmar restauração" para seguir.`;$('bkIn').textContent='Confirmar restauração';$('bkIn').classList.add('warn')}
  catch(err){pend=null;$('bkMsg').textContent='Não consegui ler esse arquivo. Use um backup baixado por este app.'}};
 // ---- aba Cartões ----
-const CATS=['Mat. de trabalho','Supermercado','Lanches','iFood','Uber','Gasolina','Farmácia','Exame / saúde','Roupa','Eletrônicos','Lazer','Academia','Curso','Assinatura','Casa','Outros'];
+const CATS=['Internet','Gasolina','Lanches','Supermercado','Streaming','Assinatura do Google','Recarga','Lazer','Empréstimo','Emergência','Farmácia','Mecânica','Negociação','Eletrônicos','Roupa / calçado / acessórios','Material de trabalho','Extras','Uber','Academia','SEST SENAT','Itens de casa','Curso','Contas de casa','Juros','Viagem','Natação','Adobe','Óculos','iFood','Exame / saúde','Claude'].sort((a,b)=>a.localeCompare(b,'pt-BR'));
 let tipo='av',edit=null,delAsk=null;
 $('fCard').innerHTML=Object.keys(CARDS).sort((a,b)=>DUE[a]-DUE[b]).map(c=>`<option value="${c}">${esc(CARDS[c])}</option>`).join('');
 $('fCat').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
