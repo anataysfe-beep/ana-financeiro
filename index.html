@@ -84,7 +84,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-of
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:6px 12px max(6px,env(safe-area-inset-bottom));z-index:5}
-.tabs button{flex:1;max-width:200px;min-height:48px;border:0;border-radius:12px;background:transparent;color:var(--mute);font:600 15px "Hanken Grotesk",sans-serif;cursor:pointer}
+.tabs button{flex:1;max-width:160px;min-height:48px;border:0;border-radius:12px;background:transparent;color:var(--mute);font:600 15px "Hanken Grotesk",sans-serif;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--sea);color:#fff}
 .frm{display:grid;gap:12px}
 .frm label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
@@ -117,14 +117,15 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
  <section><h2>O que olhar neste mês</h2><div class="ins" id="ins"></div></section>
  <section><h2>Faturas do mês</h2><div class="paid-sum" id="paidSum"></div><div id="bills"></div><div id="est"></div></section>
  <section><h2>Renda extra do mês</h2><div class="card">
-  <div class="inrow"><label for="freela">Freelas e outras entradas além da renda fixa (R$)</label><input id="freela" type="number" inputmode="decimal" min="0" step="10"></div>
+  <div class="paid-sum" style="margin:0 0 4px"><span>Recebido: <b id="eRec"></b></span><span>A receber: <b id="ePen"></b></span></div>
   <div class="meter"><i id="mFill"></i><b id="mMeta"></b><b id="mDob"></b></div>
-  <div class="mlab"><span>R$ 0</span><span>meta R$ 600</span><span>dobro R$ 1.200</span></div>
+  <div class="mlab"><span>R$ 0</span><span id="lMeta"></span><span id="lDob"></span></div>
   <p class="note" id="mTxt"></p>
+  <div class="btns" style="margin-top:10px"><button class="ghost" id="goEnt">Lançar entrada</button></div>
  </div></section>
  <section><h2>Próximos meses</h2><div class="card">
   <div class="fig"><svg id="chart" role="img" aria-label="Previsto de saídas por mês comparado com a renda"></svg></div>
-  <div class="leg"><span><i style="background:var(--par)"></i>Parcelas</span><span><i style="background:var(--fix)"></i>Fixos e assinaturas</span><span><i style="background:var(--var)"></i>À vista</span><span><i style="background:var(--fol)"></i>Folga emergências</span><span>— Renda fixa · - - Fixa + meta R$ 600</span></div>
+  <div class="leg"><span><i style="background:var(--par)"></i>Parcelas</span><span><i style="background:var(--fix)"></i>Fixos e assinaturas</span><span><i style="background:var(--var)"></i>À vista</span><span><i style="background:var(--fol)"></i>Folga emergências</span><span>— Renda fixa · - - Fixa + meta de renda extra</span></div>
   <p class="note" id="carTxt"></p>
  </div></section>
  <section><h2>Para onde vai o dinheiro</h2><div class="card cats" id="cats"></div></section>
@@ -155,8 +156,22 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
  </div>
  <p class="note">Na dúvida sobre a fatura, veja no app do banco em que mês a compra caiu. Toda compra entra direto no total do mês da fatura escolhida.</p></section>
  <section><h2>Lançadas no app</h2><div id="appList"></div></section>
+</div>
+<div class="wrap" id="ve" hidden>
+ <section><h2 id="eTit">Nova entrada</h2><div id="eToast"></div><div class="card frm">
+  <div><span class="note" style="margin:0 0 4px;display:block">Função</span><div class="seg" id="eFun" style="flex-wrap:wrap"></div></div>
+  <label>Cliente ou trabalho<input id="eDesc" maxlength="60" placeholder="ex.: casamento Júlia, formatura"></label>
+  <label>Valor (R$)<input id="eVal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"></label>
+  <label>Mês<select id="eMes"></select></label>
+  <div><span class="note" style="margin:0 0 4px;display:block">Situação</span><div class="seg" id="eSt"><button type="button" data-s="1" aria-pressed="false">Já recebi</button><button type="button" data-s="0" aria-pressed="true">A receber</button></div></div>
+  <p class="note" id="eMsg" style="margin:0"></p>
+  <div class="btns"><button class="main-btn" id="eSave">Salvar entrada</button><button class="ghost" id="eCancel" hidden>Cancelar</button></div>
+ </div></section>
+ <section><h2>A receber</h2><div id="ePend"></div></section>
+ <section><h2 id="eMonTit">Entradas do mês</h2><div id="eList"></div></section>
+ <section><h2>Meta de renda extra</h2><div class="card"><div class="inrow"><label for="eMeta">Meta por mês além da renda fixa (R$)</label><input id="eMeta" type="number" inputmode="decimal" min="0" step="50"></div></div></section>
 </div></main>
-<nav class="tabs" role="tablist"><button role="tab" id="tM" aria-selected="true">Mês</button><button role="tab" id="tC" aria-selected="false">Cartões</button></nav>
+<nav class="tabs" role="tablist"><button role="tab" id="tM" aria-selected="true">Mês</button><button role="tab" id="tC" aria-selected="false">Cartões</button><button role="tab" id="tE" aria-selected="false">Entradas</button></nav>
 <script>
 {
 const MES=['Dezembro 2026','Janeiro 2027','Fevereiro 2027','Março 2027','Abril 2027','Maio 2027','Junho 2027','Julho 2027','Agosto 2027','Setembro 2027','Outubro 2027'];
@@ -181,7 +196,11 @@ const fmt0=v=>(v<0?'−':'')+'R$ '+Math.round(Math.abs(v)).toLocaleString('pt-BR
 const items=m=>D.map((d,i)=>{const s=+d[4]||0,t=d[2];if(m<s)return null;let p=null;
  if(t===0){if(m!==s)return null}else if(t!==R){const k=t[0]+m-s;if(k>t[1])return null;p=[k,t[1]]}
  return{i,card:d[0],cat:d[1],v:d[3],t:t===R?'rec':t===0?'av':'par',p,desc:d[5]||''}}).filter(Boolean);
-const extra=m=>S.freela[m]!=null?+S.freela[m]:600;
+if(!Array.isArray(S.ent)){S.ent=[];Object.keys(S.freela||{}).forEach(k=>{const v=+S.freela[k];if(v>0)S.ent.push({m:+k,f:'Outro',t:'Freelas lançados antes (separe por trabalho)',v,ok:false,id:Date.now()+ +k})});save()}
+const META=()=>S.meta!=null?+S.meta:800;
+const entOf=m=>S.ent.filter(e=>e.m===m);
+const extra=m=>entOf(m).reduce((a,e)=>a+e.v,0);
+const extraOk=m=>entOf(m).filter(e=>e.ok).reduce((a,e)=>a+e.v,0);
 function month(m){
  const it=items(m);const sum=f=>it.filter(f).reduce((s,x)=>s+x.v,0);
  const par=sum(x=>x.t==='par'),fix=sum(x=>x.t==='rec'),av=sum(x=>x.t==='av');
@@ -226,6 +245,7 @@ function render(){
  if(ends.length)ins.push(`Acabam neste mês <b>${ends.length} parcelas</b> (${fmt0(freed)}). Esse dinheiro fica livre a partir de ${CUR[m+1]||'novembro'}.`);
  if(N)ins.push(`Em ${CUR[m+1]} as parcelas somam <b>${fmt0(N.par)}</b>, ${N.par<M.par?fmt0(M.par-N.par)+' a menos':'o mesmo'} que agora.`);
  ins.push(M.saldo<0?`Para fechar no zero, faltam <b>${fmt0(-M.saldo)}</b> de freela além do que já está previsto.`:`Sobra prevista de <b>${fmt0(M.saldo)}</b>: bom mês para guardar para o carro.`);
+ {const pe=S.ent.filter(e=>!e.ok);if(pe.length)ins.push(`Você tem <b>${fmt0(pe.reduce((a,e)=>a+e.v,0))} a receber</b>: ${pe.slice(0,3).map(e=>esc(e.t||e.f)).join(', ')}${pe.length>3?' e mais '+(pe.length-3):''}.`)}
  $('ins').innerHTML=ins.map(t=>`<p>${t}</p>`).join('');
  // bills
  {const cs=cardsOf(m),tot=c=>M.it.filter(x=>x.card===c).reduce((s,x)=>s+x.v,0);const pg=cs.filter(c=>S.paid[m+'-'+c]).reduce((s,c)=>s+tot(c),0),all=cs.reduce((s,c)=>s+tot(c),0);$('paidSum').innerHTML=`<span>Pago: <b>${fmt(pg)}</b></span><span>Falta pagar: <b>${fmt(all-pg)}</b></span>`;}
@@ -234,9 +254,10 @@ function render(){
   <details><summary>Ver lançamentos</summary><table>${li.map(x=>`<tr><td><i class="dot" style="background:${catc(x.cat)}"></i>${esc(x.cat)}${x.desc?' · '+esc(x.desc):''}<span class="tag">${x.t==='rec'?'recorrente':x.p?x.p[0]+'/'+x.p[1]:'à vista'}</span></td><td>${fmt(x.v)}</td></tr>`).join('')}</table></details></div>`}).join('');
  $('est').innerHTML=m===0?'':`<div class="card"><div class="bill"><div class="nm"><strong>Folga para emergências</strong><span>reservado, não é gasto certo</span></div><div class="val">${fmt(M.fol)}</div></div></div>`;
  // freela
- const e=extra(m);$('freela').value=e;$('folga').value=S.folga;
- const sc=1500;$('mFill').style.width=Math.min(e/sc,1)*100+'%';$('mMeta').style.left=(600/sc*100)+'%';$('mDob').style.left=(1200/sc*100)+'%';
- $('mTxt').textContent=(m===0&&CF.nota0?CF.nota0+' ':'')+(e>=1200?'Meta dobrada batida.':e>=600?`Meta de R$ 600 batida. Faltam ${fmt0(1200-e)} para dobrar.`:`Faltam ${fmt0(600-e)} para a meta de R$ 600.`);
+ const e=extra(m),eo=extraOk(m),MT=META();$('folga').value=S.folga;$('eRec').textContent=fmt(eo);$('ePen').textContent=fmt(e-eo);
+ const sc=Math.max(MT*2.4,e,1);$('mFill').style.width=Math.min(e/sc,1)*100+'%';$('mMeta').style.left=(MT/sc*100)+'%';$('mDob').style.left=(MT*2/sc*100)+'%';
+ $('lMeta').textContent='meta '+fmt0(MT);$('lDob').textContent='dobro '+fmt0(MT*2);
+ $('mTxt').textContent=(m===0&&EMCONTA?`O saldo em conta (${fmt0(EMCONTA)}) entra à parte. `:'')+(e>=MT*2?'Meta dobrada batida.':e>=MT?`Meta de ${fmt0(MT)} batida. Faltam ${fmt0(MT*2-e)} para dobrar.`:`Faltam ${fmt0(MT-e)} para a meta de ${fmt0(MT)}.`)+(e>eo?' Conta o que ainda vai receber.':'');
  // cats
  const ct=top.slice(0,6),cm=ct[0][1];
  $('cats').innerHTML=ct.map(([k,v],j)=>`<div><span class="${j?'':'top1'}"><i class="dot" style="background:${j?catc(k):'#e5484d'}"></i>${esc(k)}${j?'':' · maior gasto'}</span><span>${fmt0(v)}</span><span class="b"><i style="width:${v/cm*100}%;background:${j?catc(k):'#e5484d'}"></i></span></div>`).join('')+(m>0?'<p class="note">Parcelas, assinaturas e compras já lançadas para este mês.</p>':'');
@@ -248,23 +269,22 @@ function render(){
 const sv=$('chart');
 function draw(){
  const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
- const ms=[...Array(11).keys()].map(month),mx=Math.max(...ms.map(x=>x.out),FIXA+600)*1.08;
+ const ms=[...Array(11).keys()].map(month),mx=Math.max(...ms.map(x=>Math.max(x.out,x.inn)),FIXA+META())*1.08;
  const l=8,b=22,t=8,bw=(W-l*2)/11,y=v=>H-b-(v/mx)*(H-b-t);
  let g='';
  ms.forEach((M,i)=>{let acc=0;const x=l+i*bw+bw*.18,w=bw*.64;
   [['par',M.par],['fix',M.fix],['var',M.dia],['fol',M.fol]].forEach(([c,v])=>{const y1=y(acc+v),h=y(acc)-y1;acc+=v;g+=`<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(h,0)}" fill="var(--${c})" opacity="${i===S.m?1:.75}"><title>${MES[i]}: ${fmt0(M.out)} previstos</title></rect>`});
   if(W>420||i%2===0)g+=`<text x="${x+w/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--${i===S.m?'ink':'mute'})" font-weight="${i===S.m?700:400}">${CUR[i]}</text>`});
- g+=`<line x1="${l}" x2="${W-l}" y1="${y(FIXA)}" y2="${y(FIXA)}" stroke="var(--ink)" stroke-width="1.5"/><line x1="${l}" x2="${W-l}" y1="${y(FIXA+600)}" y2="${y(FIXA+600)}" stroke="var(--ink)" stroke-dasharray="5 4"/>`;
+ g+=`<line x1="${l}" x2="${W-l}" y1="${y(FIXA)}" y2="${y(FIXA)}" stroke="var(--ink)" stroke-width="1.5"/><line x1="${l}" x2="${W-l}" y1="${y(FIXA+META())}" y2="${y(FIXA+META())}" stroke="var(--ink)" stroke-dasharray="5 4"/>`;
  sv.innerHTML=g;
- let acc=0,start=null;for(let i=1;i<11;i++){const s=FIXA+600-ms[i].out;acc+=s;if(start==null&&s>0)start=i}
- $('carTxt').textContent=`Com a renda fixa + R$ 600 de freela e a folga de ${fmt0(+S.folga||0)}, a sobra começa em ${start?CUR[start]:'—'}/27 e o saldo de janeiro a outubro/27 fica em ${fmt0(acc)}. Cada R$ 100 a mais de freela por mês soma R$ 1.000 nesse período.`;
+ let acc=0,start=null;for(let i=1;i<11;i++){const s=FIXA+Math.max(META(),ms[i].inn-FIXA)-ms[i].out;acc+=s;if(start==null&&s>0)start=i}
+ $('carTxt').textContent=`Com a renda fixa + a meta de ${fmt0(META())} de freela (ou o que já lançou, se for mais) e a folga de ${fmt0(+S.folga||0)}, a sobra começa em ${start?CUR[start]:'—'}/27 e o saldo de janeiro a outubro/27 fica em ${fmt0(acc)}. Cada R$ 100 a mais de freela por mês soma R$ 1.000 nesse período.`;
 }
 const ro=new ResizeObserver(draw);ro.observe(sv);
 document.addEventListener('click',e=>{const p=e.target.closest('.pay');if(p){const k=p.dataset.k;S.paid[k]=!S.paid[k];save();render();}});
-$('prev').onclick=()=>{if(S.m>0){S.m--;save();render()}};
-$('next').onclick=()=>{if(S.m<10){S.m++;save();render()}};
+$('prev').onclick=()=>{if(S.m>0){S.m--;save();render();if(VIEW==='e')eList()}};
+$('next').onclick=()=>{if(S.m<10){S.m++;save();render();if(VIEW==='e')eList()}};
 $('goNext').onclick=()=>{if(S.m<10){S.m++;save();render();scrollTo(0,0)}};
-$('freela').onchange=e=>{const v=parseFloat(e.target.value);S.freela[S.m]=isNaN(v)?0:v;save();render()};
 $('folga').onchange=e=>{const v=parseFloat(e.target.value);S.folga=isNaN(v)?0:v;save();render()};
 
 // ---- backup Excel ----
@@ -291,6 +311,7 @@ function backupBlob(){
  const sh=[];
  sh.push(['Resumo',[['Mês','Entra','Sai','Saldo','Parcelas','Fixos','À vista','Folga'],...MES.map((n,i)=>{const M=month(i);const k=x=>Math.round(x*100)/100;return[n,k(M.inn),k(M.out),k(M.saldo),k(M.par),k(M.fix),k(M.dia),k(M.fol)]})]]);
  sh.push(['Compras',[['Cartão','Categoria','Descrição','Forma','Parcela atual','Total de parcelas','Valor (parcela)','Primeira fatura','Lançada no app'],...D.map(d=>[CARDS[d[0]]||d[0],d[1],d[5]||'',tip(d[2]),Array.isArray(d[2])?d[2][0]:'',Array.isArray(d[2])?d[2][1]:'',d[3],MES[+d[4]||0],d[6]?'sim':'não'])]]);
+ sh.push(['Entradas',[['Mês','Função','Cliente ou trabalho','Valor','Situação'],...S.ent.map(e=>[MES[e.m]||e.m,e.f,e.t||'',e.v,e.ok?'Recebido':'A receber'])]]);
  sh.push(['Baixas',[['Mês','Cartão','Paga'],...Object.keys(S.paid).filter(k=>S.paid[k]).map(k=>{const[m,c]=k.split('-');return[MES[+m]||m,CARDS[c]||c,'sim']})]]);
  const js=JSON.stringify(S),ch=[];for(let i=0;i<js.length;i+=30000)ch.push([js.slice(i,i+30000)]);
  sh.push(['app',[['Não edite esta aba: é a cópia completa usada para restaurar o app.'],...ch]]);
@@ -351,8 +372,39 @@ $('appList').onclick=e=>{const ed=e.target.closest('[data-ed]'),dl=e.target.clos
  if(ed){const i=+ed.dataset.ed,d=D[i];edit=i;delAsk=null;$('fTit').textContent='Editar compra';$('fSave').textContent='Salvar alteração';$('fCancel').hidden=false;
   $('fCard').value=d[0];$('fCat').value=d[1];$('fDesc').value=d[5]||'';$('fMes').value=+d[4]||0;const t=d[2];
   setTipo(t===0?'av':t===R?'rec':'par');$('fVal').value=t!==0&&t!==R?Math.round(d[3]*t[1]*100)/100:d[3];if(Array.isArray(t))$('fN').value=t[1];prev();list();scrollTo(0,0)}};
-function tab(c){$('vm').hidden=c;$('vc').hidden=!c;$('tM').setAttribute('aria-selected',!c);$('tC').setAttribute('aria-selected',c);if(c){if(edit===null)$('fMes').value=S.m;list()}scrollTo(0,0)}
-$('tM').onclick=()=>tab(false);$('tC').onclick=()=>tab(true);
+let VIEW='m';
+function tab(v){VIEW=v;[['m','vm','tM'],['c','vc','tC'],['e','ve','tE']].forEach(([k,w,t])=>{$(w).hidden=k!==v;$(t).setAttribute('aria-selected',k===v)});
+ if(v==='c'){if(edit===null)$('fMes').value=S.m;list()}if(v==='e'){if(eEdit===null)$('eMes').value=S.m;eList()}scrollTo(0,0)}
+$('tM').onclick=()=>tab('m');$('tC').onclick=()=>tab('c');$('tE').onclick=()=>tab('e');$('goEnt').onclick=()=>tab('e');
+// ---- aba Entradas ----
+const FUN=['Fotografia','Vídeo','Storymaker','Foto + vídeo','Outro'];
+let eFun='Fotografia',eOk=false,eEdit=null,eDel=null;
+$('eFun').innerHTML=FUN.map(f=>`<button type="button" data-f="${f}" style="flex:1 1 30%">${f}</button>`).join('');
+$('eMes').innerHTML=MES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+const setFun=f=>{eFun=f;$('eFun').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f))};
+const setSt=o=>{eOk=o;$('eSt').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.s==='1')===o))};
+$('eFun').onclick=e=>{const b=e.target.closest('button');if(b)setFun(b.dataset.f)};
+$('eSt').onclick=e=>{const b=e.target.closest('button');if(b)setSt(b.dataset.s==='1')};
+function eClear(){eEdit=null;$('eTit').textContent='Nova entrada';$('eSave').textContent='Salvar entrada';$('eCancel').hidden=true;$('eDesc').value='';$('eVal').value='';$('eMes').value=S.m;$('eMsg').textContent='';setFun('Fotografia');setSt(false)}
+const eRow=e=>`<div class="card ap" style="border-left:6px solid ${e.ok?'var(--ok)':'#ffb224'}"><div class="nm"><strong>${esc(e.t||e.f)} · ${fmt(e.v)}</strong><span>${esc(e.f)} · ${mlab(e.m)} · ${e.ok?'recebido ✓':'a receber'}</span></div><div class="btns">${e.ok?'':`<button class="ghost" data-eok="${e.id}">Recebi</button>`}<button class="ghost" data-eed="${e.id}">Editar</button><button class="ghost warn" data-edel="${e.id}">${eDel===e.id?'Confirmar':'Apagar'}</button></div></div>`;
+function eList(){const pe=S.ent.filter(e=>!e.ok).sort((a,b)=>a.m-b.m);
+ $('ePend').innerHTML=pe.length?pe.map(eRow).join(''):'<p class="note">Nada a receber. 🎉</p>';
+ const L=entOf(S.m).filter(e=>e.ok);$('eMonTit').textContent='Recebido em '+MES[S.m];
+ $('eList').innerHTML=(L.length?L.map(eRow).join(''):'<p class="note">Nenhuma entrada recebida neste mês ainda.</p>')+`<p class="note">Total do mês (recebido + a receber): <b>${fmt(extra(S.m))}</b> de ${fmt0(META())} da meta. Use ‹ › no topo para ver outros meses.</p>`;
+ $('eMeta').value=META()}
+$('eSave').onclick=()=>{const v=num($('eVal').value);if(v<=0){$('eMsg').textContent='Informe o valor.';$('eVal').focus();return}
+ const it={m:+$('eMes').value,f:eFun,t:$('eDesc').value.trim(),v:Math.round(v*100)/100,ok:eOk,id:eEdit??Date.now()};
+ const was=eEdit!==null;if(was)S.ent=S.ent.map(e=>e.id===eEdit?it:e);else S.ent.push(it);save();
+ $('eToast').innerHTML=`<div class="toast">${was?'Entrada atualizada':'Entrada salva'}: ${fmt(it.v)} em ${mlab(it.m)}${it.ok?'':', a receber'}.</div>`;setTimeout(()=>{$('eToast').innerHTML=''},4000);
+ eClear();render();eList();scrollTo(0,0)};
+$('eCancel').onclick=()=>{eClear();eList()};
+$('ve').addEventListener('click',e=>{const ok=e.target.closest('[data-eok]'),ed=e.target.closest('[data-eed]'),dl=e.target.closest('[data-edel]');
+ if(ok){const id=+ok.dataset.eok;S.ent.forEach(x=>{if(x.id===id)x.ok=true});save();render();eList()}
+ if(dl){const id=+dl.dataset.edel;if(eDel===id){S.ent=S.ent.filter(x=>x.id!==id);eDel=null;save();if(eEdit===id)eClear();render()}else eDel=id;eList()}
+ if(ed){const x=S.ent.find(y=>y.id===+ed.dataset.eed);eEdit=x.id;eDel=null;$('eTit').textContent='Editar entrada';$('eSave').textContent='Salvar alteração';$('eCancel').hidden=false;
+  setFun(FUN.includes(x.f)?x.f:'Outro');$('eDesc').value=x.t||'';$('eVal').value=x.v;$('eMes').value=x.m;setSt(!!x.ok);eList();scrollTo(0,0)}});
+$('eMeta').onchange=e=>{const v=num(e.target.value);S.meta=v>0?v:800;save();render();eList()};
+eClear();
 clearForm();
 render();
 }
