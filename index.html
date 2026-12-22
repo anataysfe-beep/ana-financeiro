@@ -71,7 +71,9 @@ h2{font-size:19px;margin:0 0 12px;font-weight:700}
 .pay{min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--soft);color:var(--sea);font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
 .pay.done{background:var(--mint);color:#0f4a31}
 .bill.paid .val,.bill.paid strong{text-decoration:line-through;opacity:.6}
-.split{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;padding:9px 14px;border-radius:14px;background:var(--soft);font-size:13px}
+.split{margin-top:12px;padding:6px 14px;border-radius:16px;background:var(--soft);font-size:15px}
+.split>div{display:flex;align-items:center;gap:10px;min-height:42px}.split span{flex:1;overflow-wrap:anywhere;line-height:1.3}.split b{white-space:nowrap}.split .tot{border-top:1px solid #dcc9f0;font-weight:700}
+.ava.sm{width:28px;height:28px;font-size:13px}
 details{margin-top:8px}summary{cursor:pointer;color:var(--sea);font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
 table{width:100%;border-collapse:collapse;font-size:15px}
 td{padding:9px 0;border-top:1px solid var(--line)}tr:first-child td{border-top:0}td+td{padding-left:10px}td:last-child{text-align:right;white-space:nowrap;font-weight:600}
@@ -367,6 +369,11 @@ const bub=(n,c)=>`<i class="bub" style="--c:${c}">${svgI(n)}</i>`;
 const cico=(k,c)=>bub(CATI[k]||'tag',c||catc(k));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tipoTxt=x=>x.t==='rec'?'recorrente':x.p?x.p[0]+'/'+x.p[1]:'à vista';
+const PCOR=['#8B35CE','#d6409f','#e07a3f','#1f8a5b','#3e63dd','#b5487a'];
+// Quem paga quanto: a parte da Ana, a de cada pessoa e a soma
+const splitT=(my,ol,lab)=>{if(!ol.length)return '';const by=S.pes.map((p,j)=>[p,j,ol.filter(x=>x.who===p.id).reduce((a,x)=>a+x.v,0)]).filter(x=>x[2]);
+ const ln=(n,v,c)=>`<div><i class="ava sm" style="--c:${c}">${esc([...n][0].toUpperCase())}</i><span>${esc(n)}</span><b>${fmt(v)}</b></div>`;
+ return `<div class="split">${ln('Ana',my,'#58158D')}${by.map(([p,j,v])=>ln(p.n,v,PCOR[j%PCOR.length])).join('')}<div class="tot"><span>${lab}</span><b>${fmt(my+by.reduce((a,x)=>a+x[2],0))}</b></div></div>`};
 const lrow=(x,pre='')=>`<tr><td><div class="li">${cico(x.cat)}<div>${esc(x.cat)}${x.desc?' · '+esc(x.desc):''}<span class="tag">${pre}${tipoTxt(x)}</span></div></div></td><td>${fmt(x.v)}</td></tr>`;
 function render(){
  const m=S.m,M=month(m),N=m<10?month(m+1):null;
@@ -399,9 +406,9 @@ function render(){
  // bills
  {const cs=cardsOf(m),tot=c=>billTot(m,c);const pg=cs.filter(c=>S.paid[m+'-'+c]).reduce((s,c)=>s+tot(c),0),all=cs.reduce((s,c)=>s+tot(c),0);$('paidSum').innerHTML=`<span>Pago: <b>${fmt(pg)}</b></span><span>Falta pagar: <b>${fmt(all-pg)}</b></span>`;}
  $('bills').innerHTML=cardsOf(m).map(c=>{const li=M.it.filter(x=>x.card===c);const ol=oth.filter(x=>x.card===c),my=li.reduce((s,x)=>s+x.v,0),ot=ol.reduce((s,x)=>s+x.v,0),tot=my+ot;const k=m+'-'+c,pd=!!S.paid[k];
-  return `<div class="card" style="border-left:6px solid ${cc(c)}"><div class="bill ${pd?'paid':''}"><div class="nm"><strong>${esc(CARDS[c]||c)}</strong><span>${late(m,c)?'<em class="late">venceu dia '+DUE[c]+'</em>':'vence dia '+DUE[c]} · ${li.length+ol.length} lançamentos${m>0?' previstos':''}</span></div><div class="val">${fmt(tot)}</div><button class="pay ${pd?'done':''}" data-k="${k}">${pd?'Paga ✓':'Dar baixa'}</button></div>${ot?`<div class="split"><span>Sua parte <b>${fmt(my)}</b></span><span>Outras pessoas <b>${fmt(ot)}</b></span></div>`:''}
+  return `<div class="card" style="border-left:6px solid ${cc(c)}"><div class="bill ${pd?'paid':''}"><div class="nm"><strong>${esc(CARDS[c]||c)}</strong><span>${late(m,c)?'<em class="late">venceu dia '+DUE[c]+'</em>':'vence dia '+DUE[c]} · ${li.length+ol.length} lançamentos${m>0?' previstos':''}</span></div><div class="val">${fmt(tot)}</div><button class="pay ${pd?'done':''}" data-k="${k}">${pd?'Paga ✓':'Dar baixa'}</button></div>${splitT(my,ol,'Fatura completa')}
   <details><summary>Ver lançamentos</summary><table>${li.map(x=>`${lrow(x)}`).join('')}${ol.map(x=>lrow(x,'<b>'+esc(pnome(x.who))+'</b> · ')).join('')}</table></details></div>`}).join('');
- $('est').innerHTML=m===0?'':`<div class="card"><div class="bill"><div class="nm"><strong>Folga para emergências</strong><span>reservado, não é gasto certo</span></div><div class="val">${fmt(M.fol)}</div></div></div>`;
+ $('est').innerHTML=(oth.length?`<div class="card"><strong>Todos os cartões juntos</strong>${splitT(M.it.reduce((a,x)=>a+x.v,0),oth,'Total das faturas')}</div>`:'')+(m===0?'':`<div class="card"><div class="bill"><div class="nm"><strong>Folga para emergências</strong><span>reservado, não é gasto certo</span></div><div class="val">${fmt(M.fol)}</div></div></div>`);
  // freela
  const e=extra(m),eo=extraOk(m),MT=META();$('folga').value=S.folga;$('eRec').textContent=fmt(eo);$('ePen').textContent=fmt(e-eo);
  const sc=Math.max(MT*2.4,e,1);$('mFill').style.width=Math.min(e/sc,1)*100+'%';$('mMeta').style.left=(MT/sc*100)+'%';$('mDob').style.left=(MT*2/sc*100)+'%';
@@ -557,7 +564,6 @@ $('bell').onclick=()=>$('avS').scrollIntoView({behavior:'smooth'});
 // ---- aba Pessoas ----
 let pTipo='av',pEdit=null,pAsk=null,pPart=null;const pAbertas=new Set();
 $('pCard').innerHTML=$('fCard').innerHTML;$('pCat').innerHTML=$('fCat').innerHTML;$('pMes').innerHTML=$('fMes').innerHTML;
-const PCOR=['#8B35CE','#d6409f','#e07a3f','#1f8a5b','#3e63dd','#b5487a'];
 const pSay=t=>{$('pToast').innerHTML=`<div class="toast">${t}</div>`;setTimeout(()=>{$('pToast').innerHTML=''},4000)};
 function pSetTipo(t){pTipo=t;$('pTipo').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('pNRow').hidden=t!=='par';$('pValLab').textContent=t==='par'?'Valor total da compra (R$)':t==='rec'?'Valor por mês (R$)':'Valor (R$)';pPrev()}
 function pPrev(){const v=num($('pVal').value),n=Math.round(num($('pN').value)),k=Math.round(num($('pK').value))||1,s=+$('pMes').value;
