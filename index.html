@@ -317,7 +317,7 @@ const CF=S.cfg||{},CARDS=CF.cards||{},DUE=CF.due||{},FIXA=+CF.fixa||0,DIA=+CF.di
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#importar='))location.reload()});
 const imp=t=>{try{const b=t.trim().replace(/^.*#importar=/,'').replace(/-/g,'+').replace(/_/g,'/');const j=JSON.parse(decodeURIComponent(escape(atob(b))));if(!Array.isArray(j.d))return false;S=Object.assign({folga:100,m:null},j);S.m=null;save();return true}catch(e){return false}};
-if(!D.length&&!S.cfg){document.body.innerHTML='<div class="empty"><h1>Ana Financeiro 💜</h1><p>Ainda não há dados neste aparelho.</p><p>Cole aqui o código de importação que a Claude mandou no projeto. Os dados ficam guardados só neste celular.</p><textarea id="code" rows="6" style="width:100%;font:16px monospace;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)"></textarea><p><button id="go" class="pay" style="width:100%">Importar dados</button></p><p id="msg" class="note"></p></div>';document.getElementById('go').onclick=()=>{if(imp(document.getElementById('code').value))location.reload();else document.getElementById('msg').textContent='Código inválido. Copie o código inteiro e tente de novo.'};throw 0}
+if(!D.length&&!S.cfg){document.body.innerHTML='<div class="empty"><h1>Ana Financeiro ✨</h1><p>Ainda não há dados neste aparelho.</p><p>Cole aqui o código de importação que a Claude mandou no projeto. Os dados ficam guardados só neste celular.</p><textarea id="code" rows="6" style="width:100%;font:16px monospace;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)"></textarea><p><button id="go" class="pay" style="width:100%">Importar dados</button></p><p id="msg" class="note"></p></div>';document.getElementById('go').onclick=()=>{if(imp(document.getElementById('code').value))location.reload();else document.getElementById('msg').textContent='Código inválido. Copie o código inteiro e tente de novo.'};throw 0}
 const fmt=v=>(v<0?'−':'')+'R$ '+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmt0=v=>(v<0?'−':'')+'R$ '+Math.round(Math.abs(v)).toLocaleString('pt-BR');
 const expand=(A,m)=>A.map((d,i)=>{const s=+d[4]||0,t=d[2];if(m<s)return null;let p=null;
@@ -386,7 +386,7 @@ function render(){
  const nxt=cardsOf(m).filter(c=>!S.paid[m+'-'+c]);const lt=nxt.filter(c=>late(m,c));
  if(!lt.length&&nxt.length&&m!==TODAY){const d=DUE[nxt[0]],g=nxt.filter(c=>DUE[c]===d);const tv=g.reduce((s,c)=>s+billTot(m,c),0);ins.push(`Próximo vencimento: <b>dia ${d}</b>, ${g.map(c=>esc(CARDS[c])).join(' e ')} (${fmt(tv)}).`)}
  if(top.length)ins.push(`Maior gasto do mês: <b>${esc(top[0][0])}</b>, ${fmt(top[0][1])} (${Math.round(top[0][1]/M.out*100)}% do que sai).`);
- if(othV){const op=S.pes.reduce((a,p)=>a+pOpen(p.id,m),0);ins.push(`Outras pessoas usaram <b>${fmt(othV)}</b> dos seus cartões neste mês. ${op?`Falta receber delas <b>${fmt(op)}</b>, contando o que ficou de antes.`:'Já te pagaram tudo. 💜'}`)}
+ if(othV){const op=S.pes.reduce((a,p)=>a+pOpen(p.id,m),0);ins.push(`Outras pessoas usaram <b>${fmt(othV)}</b> dos seus cartões neste mês. ${op?`Falta receber delas <b>${fmt(op)}</b>, contando o que ficou de antes.`:'Já te pagaram tudo. ✨'}`)}
  if(m===0){const j=cat['Juros']||0;if(j)ins.push(`Juros de <b>${fmt(j)}</b> neste mês. Pagar as faturas em dia zera esse gasto.`)}
  if(ends.length)ins.push(`Acabam neste mês <b>${ends.length} parcelas</b> (${fmt0(freed)}). Esse dinheiro fica livre a partir de ${CUR[m+1]||'novembro'}.`);
  if(N)ins.push(`Em ${CUR[m+1]} as parcelas somam <b>${fmt0(N.par)}</b>, ${N.par<M.par?fmt0(M.par-N.par)+' a menos':'o mesmo'} que agora.`);
@@ -410,7 +410,7 @@ function render(){
  // future
  const fut=M.it.filter(x=>x.p&&x.p[0]<x.p[1]).sort((a,b)=>(b.p[1]-b.p[0])-(a.p[1]-a.p[0]));
  $('fut').innerHTML=fut.length?fut.map(x=>{const r=x.p[1]-x.p[0];return `<tr><td><div class="li">${cico(x.cat)}<div>${esc(x.cat)}<span class="tag"><b style="color:${cc(x.card)}">●</b> ${esc(CARDS[x.card])} · até ${CUR[m+r]||'depois'}/${m+r>=1?'27':'26'}</span></div></div></td><td>${fmt(x.v)} × ${r}</td></tr>`}).join(''):'<tr><td>Nenhuma parcela continua depois deste mês.</td><td></td></tr>';
- {const h=S.car?S.car.mov.reduce((a,x)=>a+x.v,0):0;$('saved').hidden=h<=0;$('savedV').textContent=fmt(h)+' para o carro! 💜'}
+ {const h=S.car?S.car.mov.reduce((a,x)=>a+x.v,0):0;$('saved').hidden=h<=0;$('savedV').textContent=fmt(h)+' para o carro! ✨'}
  draw();
 }
 const sv=$('chart');
@@ -563,7 +563,7 @@ function pPrev(){const v=num($('pVal').value),n=Math.round(num($('pN').value)),k
 function pClear(){pEdit=null;$('pTit').textContent='Nova compra de alguém';$('pSave').textContent='Salvar';$('pCancel').hidden=true;['pDesc','pVal'].forEach(i=>$(i).value='');$('pN').value=2;$('pK').value=1;$('pMes').value=S.m;pSetTipo('av')}
 function pRender(){const m=S.m,tot=S.pes.reduce((a,p)=>a+pOpen(p.id,m),0),ant=S.pes.reduce((a,p)=>a+pOpen(p.id,m-1),0);
  $('pTot').textContent=fmt(tot);
- $('pTotTxt').textContent=!S.pes.length?'Adicione abaixo quem usa o seu cartão.':tot?`até a fatura de ${mlab(m)}${ant?`, sendo ${fmt(ant)} de meses anteriores`:''}`:`Ninguém te deve nada até ${mlab(m)}. 💜`;
+ $('pTotTxt').textContent=!S.pes.length?'Adicione abaixo quem usa o seu cartão.':tot?`até a fatura de ${mlab(m)}${ant?`, sendo ${fmt(ant)} de meses anteriores`:''}`:`Ninguém te deve nada até ${mlab(m)}. ✨`;
  $('pList').innerHTML=S.pes.map((p,j)=>{const due=pDue(p.id,m),op=pOpen(p.id,m),an=pOpen(p.id,m-1),its=S.dev.map((x,i)=>[x,i]).filter(([x])=>x.p===p.id),pg=S.pag.map((x,i)=>[x,i]).filter(([x])=>x.p===p.id).reverse();
   const cred=Math.max(pPaid(p.id)-pCum(p.id,m),0),fut=Math.max(cent(its.reduce((a,[{d}])=>{if(d[2]===R)return a;const s=+d[4]||0,q=Array.isArray(d[2])?d[2][1]-d[2][0]+1:1;return a+d[3]*Math.max(Math.min(s+q-1-m,q),0)},0)-cred),0);
   const ln=[`Fatura de ${mlab(m)}: <b>${fmt(due)}</b>`];if(an)ln.push(`Ficou de antes: <b>${fmt(an)}</b>`);if(fut)ln.push(`Ainda vem nos próximos meses: <b>${fmt(fut)}</b>`);if(cred>=.01)ln.push(`Pagou adiantado: <b>${fmt(cred)}</b>`);
@@ -597,7 +597,7 @@ $('mvOk').onclick=()=>{const i=+$('mvIt').value,p=+$('mvP').value,d=D[i];if(!d)r
  S.dev.push({p,d,o:d[6]?0:1});D.splice(i,1);S.d=D;clearForm();delAsk=null;rp=null;pDone();pSay(`Compra passada para ${esc(pnome(p))}.`);scrollTo(0,0)};
 $('pList').addEventListener('toggle',e=>{const id=+e.target.dataset.pd;if(id)e.target.open?pAbertas.add(id):pAbertas.delete(id)},true);
 $('pList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset,ask=k=>{if(pAsk===k)return true;pAsk=k;pRender();return false};
- if(x.pall){const id=+x.pall,v=pOpen(id,S.m);S.pag.push({p:id,v,t:Date.now()});pPart=null;pDone();pSay(`Recebido de ${esc(pnome(id))}: ${fmt(v)}. 💜`)}
+ if(x.pall){const id=+x.pall,v=pOpen(id,S.m);S.pag.push({p:id,v,t:Date.now()});pPart=null;pDone();pSay(`Recebido de ${esc(pnome(id))}: ${fmt(v)}. ✨`)}
  else if(x.ppart){pPart=pPart===+x.ppart?null:+x.ppart;pRender();if(pPart)$('ppVal').focus()}
  else if(x.ppok){const v=cent(num($('ppVal').value));if(v<=0){$('ppMsg').textContent='Informe o valor.';return}const id=+x.ppok;S.pag.push({p:id,v,t:Date.now()});pPart=null;pDone();pSay(`Recebido de ${esc(pnome(id))}: ${fmt(v)}.`)}
  else if(x.pun){if(ask('u'+x.pun)){S.pag.splice(+x.pun,1);pDone()}}
