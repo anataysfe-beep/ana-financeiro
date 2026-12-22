@@ -648,7 +648,8 @@ $('ve').addEventListener('click',e=>{const ok=e.target.closest('[data-eok]'),ed=
 $('eMeta').onchange=e=>{const v=num(e.target.value);S.meta=v>0?v:800;save();render();eList()};
 eClear();
 // ---- avisos ----
-const dateOf=(i,d)=>new Date(2026+Math.floor((11+i)/12),(11+i)%12,d);
+// Vencimento no dia 30 ou 31 cai no último dia dos meses mais curtos
+const dateOf=(i,d)=>{const y=2026+Math.floor((11+i)/12),m=(11+i)%12;return new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate()))};
 function avisos(){const A=[],hoje=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
  for(let i=0;i<=Math.min(TODAY,10);i++)cardsOf(i).forEach(c=>{if(late(i,c)){const v=billTot(i,c);A.push(['red',`<b>${esc(CARDS[c]||c)}</b> de ${mlab(i)} venceu dia ${DUE[c]} (${fmt(v)}). Pague logo para não gerar juros e depois toque em Dar baixa.`])}});
  for(let i=Math.max(TODAY,0);i<=Math.min(TODAY+1,10);i++)cardsOf(i).forEach(c=>{if(S.paid[i+'-'+c])return;const dd=Math.round((dateOf(i,DUE[c])-hoje)/864e5);if(dd>=0&&dd<=3){const v=billTot(i,c);A.push(['',`<b>${esc(CARDS[c])}</b> vence ${dd===0?'<b>hoje</b>':dd===1?'<b>amanhã</b>':'em <b>'+dd+' dias</b>'} (dia ${DUE[c]}): ${fmt(v)}.`])}});
