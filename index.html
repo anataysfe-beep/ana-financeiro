@@ -275,6 +275,14 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
  </div></section>
  <section><h2>A receber</h2><div id="ePend"></div></section>
  <section><h2 id="eMonTit">Entradas do mês</h2><div id="eList"></div></section>
+ <section id="xSec"><h2>Renda fixa</h2><div class="card frm">
+  <div id="xNow"></div>
+  <label>Novo valor por mês (R$)<input id="xVal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"></label>
+  <label>A partir de<select id="xMes"></select></label>
+  <p class="note" style="margin:0">Vale desse mês em diante. Os meses anteriores não mudam.</p>
+  <p class="note" id="xMsg" role="status" style="margin:0"></p>
+  <div class="btns"><button class="main-btn" id="xSave">Salvar renda fixa</button></div>
+ </div></section>
  <section><h2>Meta de renda extra</h2><div class="card"><div class="inrow"><label for="eMeta">Meta por mês além da renda fixa (R$)</label><input id="eMeta" type="number" inputmode="decimal" min="0" step="50"></div></div></section>
 </div>
 <div class="wrap" id="vk" hidden>
@@ -332,7 +340,9 @@ const expand=(A,m)=>A.map((d,i)=>{const s=+d[4]||0,t=d[2];if(m<s)return null;let
 const items=m=>expand(D,m);
 // Pessoas que usam o cartão: S.pes = quem são, S.dev = compras delas ({p, d} com d igual às compras de S.d), S.pag = o que já pagaram
 // S.adv = partes de fatura pagas antes do vencimento ({k:'mês-cartão', v, m: mês em que pagou})
-['pes','dev','pag','adv'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+['pes','dev','pag','adv','fx'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+// S.fx = mudanças da renda fixa ({m: a partir de que mês, v})
+const fixaOf=m=>S.fx.reduce((a,x)=>x.m<=m&&x.m>a.m?x:a,{m:-1,v:FIXA}).v;
 const others=m=>expand(S.dev.map(x=>x.d),m).map(x=>Object.assign(x,{who:S.dev[x.i].p}));
 const pnome=id=>(S.pes.find(p=>p.id===id)||{n:'?'}).n;
 const cent=v=>Math.round(v*100)/100;
@@ -355,7 +365,7 @@ function month(m){
  const dia=av,fol=m===0?0:+S.folga||0;
  // adiantar tira o dinheiro do mês em que pagou e alivia o mês da fatura
  const adv=S.adv.reduce((a,x)=>{const f=+x.k.split('-')[0];return f===x.m?a:a+(x.m===m?x.v:0)-(f===m?x.v:0)},0);
- const out=par+fix+dia+fol+adv,inn=FIXA+extra(m)+(m===0?EMCONTA:0);
+ const out=par+fix+dia+fol+adv,inn=fixaOf(m)+extra(m)+(m===0?EMCONTA:0);
  return{it,par,fix,dia,fol,adv,out,inn,saldo:inn-out};
 }
 const cardsOf=m=>[...new Set(items(m).concat(others(m)).map(x=>x.card))].sort((a,b)=>DUE[a]-DUE[b]);
@@ -437,15 +447,16 @@ function render(){
 const sv=$('chart');
 function draw(){
  const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
- const ms=[...Array(11).keys()].map(month),mx=Math.max(...ms.map(x=>Math.max(x.out,x.inn)),FIXA+META())*1.08;
+ const ms=[...Array(11).keys()].map(month),mx=Math.max(...ms.map(x=>Math.max(x.out,x.inn)),...ms.map((x,i)=>fixaOf(i)+META()))*1.08;
  const l=8,b=22,t=8,bw=(W-l*2)/11,y=v=>H-b-(v/mx)*(H-b-t);
  let g='';
  ms.forEach((M,i)=>{let acc=0;const x=l+i*bw+bw*.18,w=bw*.64;
   [['par',M.par],['fix',M.fix],['var',M.dia],['fol',M.fol]].forEach(([c,v])=>{const y1=y(acc+v),h=y(acc)-y1;acc+=v;g+=`<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(h,0)}" rx="2" fill="var(--${c})" opacity="${i===S.m?1:.75}"><title>${MES[i]}: ${fmt0(M.out)} previstos</title></rect>`});
   if(W>420||i%2===0)g+=`<text x="${x+w/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--${i===S.m?'ink':'mute'})" font-weight="${i===S.m?700:400}">${CUR[i]}</text>`});
- g+=`<line x1="${l}" x2="${W-l}" y1="${y(FIXA)}" y2="${y(FIXA)}" stroke="var(--ink)" stroke-width="1.5"/><line x1="${l}" x2="${W-l}" y1="${y(FIXA+META())}" y2="${y(FIXA+META())}" stroke="var(--ink)" stroke-dasharray="5 4"/>`;
+ const ln=a=>ms.map((M,i)=>{const Y=y(fixaOf(i)+a);return`${i?'L':'M'}${l+i*bw} ${Y}H${l+(i+1)*bw}`}).join('');
+ g+=`<path d="${ln(0)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/><path d="${ln(META())}" fill="none" stroke="var(--ink)" stroke-dasharray="5 4"/>`;
  sv.innerHTML=g;
- let acc=0,start=null;for(let i=1;i<11;i++){const s=FIXA+Math.max(META(),ms[i].inn-FIXA)-ms[i].out;acc+=s;if(start==null&&s>0)start=i}
+ let acc=0,start=null;for(let i=1;i<11;i++){const F=fixaOf(i),s=F+Math.max(META(),ms[i].inn-F)-ms[i].out;acc+=s;if(start==null&&s>0)start=i}
  $('carTxt').textContent=`Com a renda fixa + a meta de ${fmt0(META())} de freela (ou o que já lançou, se for mais) e a folga de ${fmt0(+S.folga||0)}, a sobra começa em ${start?CUR[start]:'—'}/27 e o saldo de janeiro a outubro/27 fica em ${fmt0(acc)}. Cada R$ 100 a mais de freela por mês soma R$ 1.000 nesse período.`;
 }
 const ro=new ResizeObserver(draw);ro.observe(sv);
@@ -487,6 +498,7 @@ function backupBlob(){
  const sh=[];
  sh.push(['Resumo',[['Mês','Entra','Sai','Saldo','Parcelas','Fixos','À vista','Folga'],...MES.map((n,i)=>{const M=month(i);const k=x=>Math.round(x*100)/100;return[n,k(M.inn),k(M.out),k(M.saldo),k(M.par),k(M.fix),k(M.dia),k(M.fol)]})]]);
  sh.push(['Compras',[['Cartão','Categoria','Descrição','Forma','Parcela atual','Total de parcelas','Valor (parcela)','Primeira fatura','Lançada no app'],...D.map(d=>[CARDS[d[0]]||d[0],d[1],d[5]||'',tip(d[2]),Array.isArray(d[2])?d[2][0]:'',Array.isArray(d[2])?d[2][1]:'',d[3],MES[+d[4]||0],d[6]?'sim':'não'])]]);
+ sh.push(['Renda fixa',[['A partir de','Valor por mês'],[MES[0],fixaOf(0)],...S.fx.filter(x=>x.m>0).sort((a,b)=>a.m-b.m).map(x=>[MES[x.m],x.v])]]);
  sh.push(['Entradas',[['Mês','Função','Cliente ou trabalho','Valor','Situação'],...S.ent.map(e=>[MES[e.m]||e.m,e.f,e.t||'',e.v,e.ok?'Recebido':'A receber'])]]);
  if(S.pes.length){sh.push(['Pessoas',[['Pessoa','Cartão','Categoria','Descrição','Forma','Parcela atual','Total de parcelas','Valor (parcela)','Primeira fatura'],...S.dev.map(({p,d})=>[pnome(p),CARDS[d[0]]||d[0],d[1],d[5]||'',tip(d[2]),Array.isArray(d[2])?d[2][0]:'',Array.isArray(d[2])?d[2][1]:'',d[3],MES[+d[4]||0]])]]);
   sh.push(['Pagamentos',[['Pessoa','Data','Valor'],...S.pag.map(x=>[pnome(x.p),ddmm(x.t),x.v])]])}
@@ -652,7 +664,7 @@ function eList(){const pe=S.ent.filter(e=>!e.ok).sort((a,b)=>a.m-b.m);
  $('ePend').innerHTML=pe.length?pe.map(eRow).join(''):'<p class="note">Nada a receber. 🎉</p>';
  const L=entOf(S.m).filter(e=>e.ok);$('eMonTit').textContent='Recebido em '+MES[S.m];
  $('eList').innerHTML=(L.length?L.map(eRow).join(''):'<p class="note">Nenhuma entrada recebida neste mês ainda.</p>')+`<p class="note">Total do mês (recebido + a receber): <b>${fmt(extra(S.m))}</b> de ${fmt0(META())} da meta. Use ‹ › no topo para ver outros meses.</p>`;
- $('eMeta').value=META()}
+ $('eMeta').value=META();xRender()}
 $('eSave').onclick=()=>{const v=num($('eVal').value);if(v<=0){$('eMsg').textContent='Informe o valor.';$('eVal').focus();return}
  const it={m:+$('eMes').value,f:eFun,t:$('eDesc').value.trim(),v:Math.round(v*100)/100,ok:eOk,id:eEdit??Date.now()};
  const was=eEdit!==null;if(was)S.ent=S.ent.map(e=>e.id===eEdit?it:e);else S.ent.push(it);save();
@@ -664,6 +676,11 @@ $('ve').addEventListener('click',e=>{const ok=e.target.closest('[data-eok]'),ed=
  if(dl){const id=+dl.dataset.edel;if(eDel===id){S.ent=S.ent.filter(x=>x.id!==id);eDel=null;save();if(eEdit===id)eClear();render()}else eDel=id;eList()}
  if(ed){const x=S.ent.find(y=>y.id===+ed.dataset.eed);eEdit=x.id;eDel=null;$('eTit').textContent='Editar entrada';$('eSave').textContent='Salvar alteração';$('eCancel').hidden=false;
   setFun(FUN.includes(x.f)?x.f:'Outro');$('eDesc').value=x.t||'';$('eVal').value=x.v;$('eMes').value=x.m;setSt(!!x.ok);eList();scrollTo(0,0)}});
+$('xMes').innerHTML=$('eMes').innerHTML;$('xMes').value=Math.min(Math.max(TODAY,0)+1,10);
+function xRender(){const L=[{m:0,v:fixaOf(0)},...S.fx.filter(x=>x.m>0).sort((a,b)=>a.m-b.m)];
+ $('xNow').innerHTML=L.map((x,i)=>`<div class="paid-sum" style="margin:0 0 4px"><span>${L.length===1?'Hoje, em todos os meses':i===L.length-1?'De '+MES[x.m]+' em diante':L[i+1].m-1===x.m?MES[x.m]:'De '+MES[x.m]+' a '+MES[L[i+1].m-1]}</span><b>${fmt(x.v)}</b></div>`).join('')}
+$('xSave').onclick=()=>{const v=cent(num($('xVal').value)),m=+$('xMes').value;if(!(v>0)){$('xMsg').textContent='Informe o novo valor.';return}
+ S.fx=S.fx.filter(x=>x.m<m);if(v!==fixaOf(m))S.fx.push({m,v});save();$('xVal').value='';$('xMsg').textContent=`Pronto: ${fmt(v)} a partir de ${MES[m]}. ✨`;render();xRender()};
 $('eMeta').onchange=e=>{const v=num(e.target.value);S.meta=v>0?v:800;save();render();eList()};
 eClear();
 // ---- avisos ----
