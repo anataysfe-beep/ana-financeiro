@@ -113,7 +113,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .hero{background:var(--dark);color:#fff;border-radius:26px;padding:18px 20px;box-shadow:0 8px 22px rgba(53,16,79,.22)}.hero p{margin:0;color:#e3d2f5;font-size:14px}.hero .big{margin:4px 0 6px}
 .hero.mid{display:grid;justify-items:center;gap:4px;text-align:center}.hero.mid strong{font-size:18px}.hero.mid .ic{width:52px;height:52px;color:#c98bf5;stroke-width:1.6}
 .ph{display:flex;align-items:center;gap:12px}.ph .nm{flex:1}.ph strong{display:block;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.ph .nm span{font-size:13px;color:var(--mute)}.ph .val{font-size:19px;font-weight:700;white-space:nowrap}.ph .owe{color:var(--pink)}
-.ava{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;flex:none;font-style:normal;font-weight:700;font-size:19px;background:color-mix(in srgb,var(--c) 20%,#fff);color:color-mix(in srgb,var(--c) 72%,#35104F)}
+.ava{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;flex:none;font-style:normal;font-weight:700;font-size:19px;background:var(--c);color:#fff}
 .pes .btns,.part{margin-top:12px}
 .pit{border-top:1px solid var(--line);padding:12px 0;font-size:15px}.pit.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}
 /* menu */
@@ -375,7 +375,7 @@ const bub=(n,c)=>`<i class="bub" style="--c:${c}">${svgI(n)}</i>`;
 const cico=(k,c)=>bub(CATI[k]||'tag',c||catc(k));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tipoTxt=x=>x.t==='rec'?'recorrente':x.p?x.p[0]+'/'+x.p[1]:'à vista';
-const PCOR=['#8B35CE','#d6409f','#e07a3f','#1f8a5b','#3e63dd','#b5487a'];
+const PCOR=['#2563eb','#c92f8f','#c2571a','#1b7d52','#0b7c86','#c62f3b'];
 // Quem paga quanto: a parte da Ana, a de cada pessoa e a soma
 const splitT=(my,ol,lab)=>{if(!ol.length)return '';const by=S.pes.map((p,j)=>[p,j,ol.filter(x=>x.who===p.id).reduce((a,x)=>a+x.v,0)]).filter(x=>x[2]);
  const ln=(n,v,c)=>`<div><i class="ava sm" style="--c:${c}">${esc([...n][0].toUpperCase())}</i><span>${esc(n)}</span><b>${fmt(v)}</b></div>`;
